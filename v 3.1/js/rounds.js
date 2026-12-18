@@ -8,12 +8,14 @@
     }
 
     function userIsInMatch(m) {
-      if (!state.currentUser) return false;
+      if (!state.currentUser || isGuestPlayer(state.currentUser)) return false;
       return matchPlayers(m).includes(normalizeName(state.currentUser.name));
     }
 
     function canEditMatch(m) {
-      if (!state.currentUser) return false;
+      if (!state.currentUser || isGuestPlayer(state.currentUser)) return false;
+
+      if (m && !isMatchRosterValid(m)) return false;
 
       // El administrador puede introducir o corregir cualquier resultado.
       if (isAdmin()) return true;
@@ -32,7 +34,8 @@
     }
 
     function canConfirmMatch(m) {
-      if (!state.currentUser) return false;
+      if (!state.currentUser || isGuestPlayer(state.currentUser)) return false;
+      if (!isMatchRosterValid(m)) return false;
       if (isAdmin()) return true;
       if (!userIsInMatch(m)) return false;
 
@@ -87,7 +90,7 @@
       const expired = (state.matches || []).filter(m =>
         m.id &&
         (m.status || "").toLowerCase() === "pending" &&
-        isAutoConfirmed(m)
+        isAutoConfirmed(m) && isMatchRosterValid(m)
       );
 
       if (!expired.length) return 0;
@@ -161,12 +164,29 @@
       return status;
     }
 
+    function pendingConfirmationMatches() {
+      return state.matches.filter(m => m.id && isActiveSeasonMatch(m) && isMatchRosterValid(m) &&
+        effectiveStatus(m) === "pending" && hasCompleteValidMatchResult(m))
+        .sort((a,b) => Number(a.round || 999999) - Number(b.round || 999999) ||
+          String(a.id).localeCompare(String(b.id), undefined, { numeric: true }) ||
+          matchSeasonId(a) - matchSeasonId(b));
+    }
+
+    function firstPendingMatch() {
+      const pending = pendingConfirmationMatches();
+      return pending.find(canConfirmMatch) || pending[0] || null;
+    }
+
+    function matchCardId(m) {
+      return "match-card-" + encodeURIComponent(JSON.stringify([matchSeasonId(m), String(m.id)]));
+    }
+
     function renderPendingPanel() {
       const panel = document.getElementById("pendingPanel");
       const txt = document.getElementById("pendingPanelText");
       if (!panel || !txt) return;
 
-      const pending = state.matches.filter(m => m.id && effectiveStatus(m) === "pending" && hasCompleteValidMatchResult(m));
+      const pending = pendingConfirmationMatches();
       if (!pending.length) {
         panel.classList.add("hidden");
         return;
@@ -177,13 +197,20 @@
     }
 
     function showPendingMatches() {
-      const btn = Array.from(document.querySelectorAll(".tabBtn")).find(b => b.textContent.includes("Jornadas"));
-      if (btn) showTab({ target: btn }, "rounds");
-      setTimeout(() => {
-        const filter = document.getElementById("roundFilter");
-        if (filter) filter.value = "all";
-        renderRoundDashboard(true);
-      }, 50);
+      if (isBusyGuard()) return;
+      const target = firstPendingMatch();
+      const btn = document.getElementById("roundsTabBtn");
+      if (!target || !btn) return;
+      showTab({ target: btn }, "rounds");
+      const filter = document.getElementById("roundFilter");
+      if (filter) filter.value = "all";
+      renderRoundDashboard();
+      const card = document.getElementById(matchCardId(target));
+      if (card) {
+        card.classList.add("ring-2", "ring-amber-400");
+        card.scrollIntoView({ behavior: "smooth", block: "center" });
+        setTimeout(() => card.classList.remove("ring-2", "ring-amber-400"), 1800);
+      }
     }
 
     function getMatchMeta(m) {
@@ -195,7 +222,10 @@
       let stateLabel = statusLabel(m);
       let stateClass = "bg-amber-500/10 text-amber-300 border-amber-500/30";
 
-      if (effectiveStatus(m) === "cancelled" || effectiveStatus(m) === "rejected") {
+      if (!isMatchRosterValid(m)) {
+        stateLabel = "Error";
+        stateClass = "bg-red-500/10 text-red-300 border-red-500/30";
+      } else if (effectiveStatus(m) === "cancelled" || effectiveStatus(m) === "rejected") {
         stateClass = "bg-red-500/10 text-red-300 border-red-500/30";
       } else if (!calc.valid) {
         stateLabel = "Error";
@@ -248,8 +278,8 @@
       const summary = { total: matches.length, confirmed: 0, pending: 0, errors: 0 };
       matches.forEach(m => {
         const meta = getMatchMeta(m);
-        if (effectiveStatus(m) === "confirmed") summary.confirmed++;
-        else if (["Error","Cancelada","Rechazada"].includes(meta.stateLabel)) summary.errors++;
+        if (["Error","Cancelada","Rechazada"].includes(meta.stateLabel)) summary.errors++;
+        else if (effectiveStatus(m) === "confirmed") summary.confirmed++;
         else summary.pending++;
       });
 
@@ -267,8 +297,8 @@
       const hasAnyResult = (m) => [m.vaca1, m.vaca2, m.vaca3].some(Boolean);
       const roundNumber = (m) => Number(m.round || 999999);
 
-      const openMatches = matches.filter(isOpen).sort((a,b) => roundNumber(a) - roundNumber(b) || String(a.id).localeCompare(String(b.id), undefined, { numeric: true }));
-      const confirmedMatches = matches.filter(isFinished).sort((a,b) => roundNumber(b) - roundNumber(a) || String(a.id).localeCompare(String(b.id), undefined, { numeric: true }));
+      const openMatches = matches.filter(isOpen).sort((a,b) => roundNumber(a) - roundNumber(b) || String(a.id).localeCompare(String(b.id), undefined, { numeric: true }) || matchSeasonId(a)-matchSeasonId(b));
+      const confirmedMatches = matches.filter(isFinished).sort((a,b) => roundNumber(b) - roundNumber(a) || String(a.id).localeCompare(String(b.id), undefined, { numeric: true }) || matchSeasonId(a)-matchSeasonId(b));
 
       const nextRoundNumber = openMatches.length ? roundNumber(openMatches[0]) : null;
       const nextMatches = nextRoundNumber === null ? [] : openMatches.filter(m => roundNumber(m) === nextRoundNumber);
@@ -282,11 +312,12 @@
         const editable = effectiveStatus(m) !== "confirmed" && effectiveStatus(m) !== "cancelled" && canEditMatch(m);
         const clickAttr = editable ? `onclick='editMatch(${JSON.stringify(m).replaceAll("'", "&apos;")})'` : "";
         const cursorClass = editable ? "cursor-pointer hover:border-amber-500/50" : "cursor-default opacity-95";
-        return `<div ${clickAttr} class="${cursorClass} bg-slate-900 border border-slate-800 rounded-xl p-4 transition-all">
+        return `<div id="${escapeHtml(matchCardId(m))}" ${clickAttr} class="${cursorClass} bg-slate-900 border border-slate-800 rounded-xl p-4 transition-all">
           <div class="flex items-center justify-between gap-2 mb-2">
             <div class="font-black">${escapeHtml(m.id)} · ${escapeHtml(m.fecha || "")}</div>
             <span class="text-[10px] px-2 py-1 border rounded-full font-bold ${meta.stateClass}">${meta.stateLabel}</span>
           </div>
+          ${isDualSeason() ? `<div class="text-xs text-slate-400 mb-1">${escapeHtml(matchSeason(m) || (matchSeasonId(m) === state.avatarSeasonId ? "Avatares" : "Principal"))}</div>` : ""}
           <div class="text-sm text-slate-300 flex items-center gap-2"><b class="text-emerald-400">A</b> <span>${renderTeamMiniFromMatch(m, "A", "w-7 h-7")}</span></div>
           <div class="text-sm text-slate-300 flex items-center gap-2"><b class="text-cyan-400">B</b> <span>${renderTeamMiniFromMatch(m, "B", "w-7 h-7")}</span></div>
           <div class="text-xs text-slate-400 mt-2">Resultado: <b>${escapeHtml(results)}</b> · Vacas: <b>${vacas}</b> · Juegos: <b>${juegos}</b></div>

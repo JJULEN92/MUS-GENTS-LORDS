@@ -1,0 +1,72 @@
+PASS T01 T4 30/23/30 = 2-1 y 8-3 juegos
+PASS T02 T4 resultado incompleto no se da por completo
+PASS T03 T4 rechaza marcador legacy 20
+PASS T04 T1 acepta reglas legacy 20/21
+PASS T05 T1 rechaza 30
+PASS T06 victoria suma 3 a cada ganador
+PASS T07 avatar T4 resta 0.1 solo al usuario marcado
+PASS T08 dos avatares cuentan solo los usados
+PASS T09 avatar T3 cuenta pero no resta puntos
+PASS T10 múltiples usos de avatar acumulan -0.1 por partida
+PASS T11 seasonBonus aparece aun con 0 partidas
+PASS T12 bonus de otra temporada no se aplica
+PASS T12B seasonBonus real del Sheet se normaliza y suma +3
+PASS T12C seasonBonus se suma a puntos obtenidos en partidas
+PASS T12D integración getData real: seasonbonus -> state -> Alvaro pierde y conserva +3
+PASS T12E bonus integrado por backend en player suma +3
+PASS T12F bonus backend + array auxiliar no se duplica
+PASS T13 clasificación solo usa activeSeasonId
+PASS T14 desempate prioriza diferencia JG-JP
+PASS T15 tras misma diferencia prioriza JG
+PASS T16 tras igualdad prioriza menor penalización
+PASS T17 último desempate deportivo = menos avatares
+PASS T18 admin puede editar cualquier resultado
+PASS T19 autor participante puede editar su propuesta
+PASS T20 rival no puede editar propuesta
+PASS T21 autor no puede confirmar su propuesta
+PASS T22 pareja del autor tampoco confirma
+PASS T23 rival sí puede confirmar
+PASS T24 admin puede confirmar siempre
+PASS T29 loadData refresca seasonbonus siempre desde getSeasonBonus
+PASS T30 Pozo renderiza DIF antes de JG
+PASS T25 pending completo <24h sigue pending
+PASS T26 pending completo >24h se considera confirmed
+PASS T27 rejected nunca auto-confirma
+PASS T28 pending incompleto no auto-confirma
+PASS T31 backend publica versión 3.3.0 y GET getSeasonBonus
+PASS T32 frontend obtiene seasonbonus por GET sin caché
+PASS T33 una activa legacy: ocho primeros y cuatro restantes, sin invitado
+PASS T34 dual reconoce tipo, no orden, y separa 8 y 4 con 0 PJ
+PASS T35 dual: puntos independientes aunque ID de partido sea igual
+PASS T36 dual: bonus por liga y sin doble conteo de valor integrado
+PASS T37 bonus autoritativo vacío no conserva valor integrado obsoleto
+PASS T38 dual: miembros variables y numeración/colores Pozo
+PASS T39 cierre ambas ligas: ninguna activa, histórico sigue disponible
+PASS T40 configuración inválida: tipos duplicados y activos >2
+PASS T41 configuración inválida: membresía doble, duplicada, invitada o ausente
+PASS T42 configuración inválida: ID activo vacío o ilegible
+PASS T43 modo común con composición explícita también excluye ajenos
+PASS T44 roster inválido: no se computa y se notifica
+PASS T45 invitados: dos, uno, ninguno, repetir oficial, dos en misma pareja y liga main
+PASS T46 resultado ganador A y B con invitado repetido, también sin winner
+PASS T47 avatares, faltas y compensación nunca incluyen al invitado
+PASS T48 estadísticas y perfiles: oficiales computan, guest solo en detalle
+PASS T49 All-Time conserva nombres históricos no registrados
+PASS T50 login y perfil: invitado no aparece ni puede restaurar sesión
+PASS T51 permisos con invitado y mismo ID en otra liga
+PASS T52 pendientes: ambas ligas, solo propuestas completas, prioriza confirmable
+PASS T53 auto-24h persiste por seasonId+id y conserva autor original
+PASS T54 Hall y perfil Gran Pitufo desde history, no duplicado ni invitados
+PASS T55 backend: sin configurar o entorno distinto, cero acceso a Sheet
+PASS T56 backend getData: seasonplayers y bonus por liga, preserva compatibilidad
+PASS T57 backend saveMatch: clave compuesta y columnas omitidas preservadas
+PASS T58 backend savePlayer no permite editar ficha del invitado
+PASS T59 cliente: backend incorrecto falla antes de POST (red simulada)
+PASS T60 caché y sesión PREPROD no comparten claves PROD
+PASS T61 versión recursos coherente y guardas de configuración
+PASS T62 edición y guardado invitado usa temporada de la tarjeta, no principal
+PASS T63 confirmar y rechazar la tarjeta avatar con ID compartido
+PASS T64 misma edicion, premios de las dos ligas agrupados sin alterar sus IDs
+PASS T65 icono PNG incluido en precache y recursos de frontend coherentes
+
+RESULT: 70 PASS / 0 FAIL / 70 TOTAL

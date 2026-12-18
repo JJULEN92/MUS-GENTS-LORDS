@@ -71,7 +71,7 @@
       return String(raw)
         .split(/[;,|]/)
         .map(normalizeName)
-        .filter(Boolean);
+        .filter(name => name && !isGuestName(name));
     }
 
     function populateAvatarFlagsFromMatch(m = {}) {
@@ -83,7 +83,7 @@
         m.teamA_player2 || m.teamA2 || document.getElementById("teamA2")?.value || "",
         m.teamB_player1 || m.teamB1 || document.getElementById("teamB1")?.value || "",
         m.teamB_player2 || m.teamB2 || document.getElementById("teamB2")?.value || ""
-      ].map(normalizeName).filter(Boolean);
+      ].map(normalizeName).filter(name => name && !isGuestName(name));
 
       const selected = new Set(getAvatarPlayersFromMatch(m));
       container.innerHTML = players.map((p, idx) => `
@@ -100,7 +100,7 @@
     function getSelectedAvatarPlayers() {
       return Array.from(document.querySelectorAll("#matchAvatarFlags .avatarFlag:checked"))
         .map(cb => normalizeName(cb.dataset.player || ""))
-        .filter(Boolean);
+        .filter(name => name && !isGuestName(name));
     }
 
     function getFaultPlayersFromMatch(m = {}) {
@@ -108,7 +108,7 @@
       return String(raw)
         .split(/[;,|]/)
         .map(normalizeName)
-        .filter(Boolean);
+        .filter(name => name && !isGuestName(name));
     }
 
     function getWinnerPlayersFromMatch(m = {}) {
@@ -127,8 +127,8 @@
 
     function getMatchOutcome(m = {}) {
       const calc = calculateMatch(m.vaca1, m.vaca2, m.vaca3, matchSeasonId(m));
-      const participants = matchPlayers(m);
-      const manualWinners = getWinnerPlayersFromMatch(m);
+      const participants = matchPlayers(m).filter(n => !isGuestName(n));
+      const manualWinners = getWinnerPlayersFromMatch(m).filter(n => !isGuestName(n));
       const faultPlayers = getFaultPlayersFromMatch(m);
 
       let winners = [];
@@ -146,8 +146,8 @@
       } else if (calc.valid && calc.complete && calc.winnerSide) {
         const teamA = [normalizeName(m.teamA_player1 || m.teamA1), normalizeName(m.teamA_player2 || m.teamA2)].filter(Boolean);
         const teamB = [normalizeName(m.teamB_player1 || m.teamB1), normalizeName(m.teamB_player2 || m.teamB2)].filter(Boolean);
-        winners = calc.winnerSide === "A" ? teamA : teamB;
-        losers = calc.winnerSide === "A" ? teamB : teamA;
+        winners = (calc.winnerSide === "A" ? teamA : teamB).filter(n => !isGuestName(n));
+        losers = (calc.winnerSide === "A" ? teamB : teamA).filter(n => !isGuestName(n));
       }
 
       return {
@@ -170,7 +170,7 @@
         m.teamA_player2 || m.teamA2 || document.getElementById("teamA2")?.value || "",
         m.teamB_player1 || m.teamB1 || document.getElementById("teamB1")?.value || "",
         m.teamB_player2 || m.teamB2 || document.getElementById("teamB2")?.value || ""
-      ].map(normalizeName).filter(Boolean);
+      ].map(normalizeName).filter(name => name && !isGuestName(name));
 
       const selected = new Set(getFaultPlayersFromMatch(m));
       container.innerHTML = players.map(p => `
@@ -187,7 +187,7 @@
     function getSelectedFaultPlayers() {
       return Array.from(document.querySelectorAll("#matchFaultFlags .faultFlag:checked"))
         .map(cb => normalizeName(cb.dataset.player || ""))
-        .filter(Boolean);
+        .filter(name => name && !isGuestName(name));
     }
 
     function openMatchForm() {
@@ -246,8 +246,10 @@
       if (!requireLogin()) return;
 
       const editingId = document.getElementById("matchId").value.trim();
-      const targetSeasonId = state.editingSeasonId ?? state.activeSeasonId;
+      const targetSeasonId = state.editingSeasonId;
+      if (targetSeasonId == null) return alert("Abre una partida programada antes de guardar.");
       const existingMatch = findMatch(editingId, targetSeasonId);
+      if (!existingMatch || !canEditMatch(existingMatch)) return alert("Partida no disponible para editar.");
       const targetSeason = getSeasonById(targetSeasonId);
 
       const calc = calculateMatch(

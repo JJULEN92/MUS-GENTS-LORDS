@@ -1,9 +1,13 @@
-    function calculateStandings() {
+    function calculateStandings(seasonId = state.activeSeasonId) {
+      if (seasonId == null || state.seasonConfigError) return [];
       const table = new Map();
+      const members = getSeasonMemberNames(seasonId);
+      const accepted = name => !!name && !isGuestName(name) && (!members || members.has(name));
+      const useEmbeddedBonus = !state.seasonBonusAuthoritative && !isDualSeason() && Number(seasonId) === Number(state.activeSeasonId);
 
-      state.players.forEach(p => {
+      officialPlayers().filter(p => accepted(p.name)).forEach(p => {
         table.set(p.name, {
-          player: p.name, pj: 0, points: Number(p.seasonBonusPoints || 0), vacasWon: 0, vacasLost: 0,
+          player: p.name, pj: 0, points: useEmbeddedBonus ? Number(p.seasonBonusPoints || 0) : 0, vacasWon: 0, vacasLost: 0,
           jg: 0, jp: 0,
           penal: Number(p.penal || 0),
           avatar: Number(p.avatarCount || 0)
@@ -13,31 +17,31 @@
       // Bonus/puntos iniciales configurados en la hoja seasonbonus.
       // Se aplican aunque el jugador todavía no haya disputado ninguna partida.
       (state.seasonBonus || [])
-        .filter(b => Number(b.seasonId) === Number(state.activeSeasonId))
+        .filter(b => Number(b.seasonId) === Number(seasonId))
         .forEach(b => {
           const name = normalizeName(b.player);
-          if (!name) return;
+          if (!accepted(name)) return;
           if (!table.has(name)) {
             table.set(name, { player: name, pj: 0, points: 0, vacasWon: 0, vacasLost: 0, jg: 0, jp: 0, penal: 0, avatar: 0 });
           }
           const playerRow = (state.players || []).find(p => normalizeName(p.name) === name);
           // El backend V3.2.7 ya integra seasonBonusPoints en players.
-          // El array seasonBonus queda como fallback para backends anteriores.
-          if (!playerRow || Number(playerRow.seasonBonusPoints || 0) === 0) {
+          // Las filas por temporada son autoritativas; el valor integrado solo es fallback legacy.
+          if (!useEmbeddedBonus || !playerRow || Number(playerRow.seasonBonusPoints || 0) === 0) {
             table.get(name).points += Number(b.points || 0);
           }
         });
 
       state.matches.filter(m =>
         effectiveStatus(m) === "confirmed" &&
-        isActiveSeasonMatch(m)
+        matchSeasonId(m) === Number(seasonId) && isMatchRosterValid(m)
       ).forEach(m => {
         const calc = calculateMatch(m.vaca1, m.vaca2, m.vaca3, matchSeasonId(m));
         const outcome = getMatchOutcome(m);
         if (!outcome.isResolved) return;
 
-        const aPlayers = [normalizeName(m.teamA_player1 || m.teamA1), normalizeName(m.teamA_player2 || m.teamA2)].filter(Boolean);
-        const bPlayers = [normalizeName(m.teamB_player1 || m.teamB1), normalizeName(m.teamB_player2 || m.teamB2)].filter(Boolean);
+        const aPlayers = [normalizeName(m.teamA_player1 || m.teamA1), normalizeName(m.teamA_player2 || m.teamA2)].filter(accepted);
+        const bPlayers = [normalizeName(m.teamB_player1 || m.teamB1), normalizeName(m.teamB_player2 || m.teamB2)].filter(accepted);
 
         [...aPlayers, ...bPlayers].forEach(name => {
           if (!table.has(name)) {
@@ -70,7 +74,7 @@
         // En temporadas 1-3 el avatar solo cuenta como estadística de uso.
         getAvatarPlayersFromMatch(m).forEach(name => {
           const clean = normalizeName(name);
-          if (!clean) return;
+          if (!accepted(clean)) return;
 
           if (!table.has(clean)) {
             table.set(clean, { player: clean, pj: 0, points: 0, vacasWon: 0, vacasLost: 0, jg: 0, jp: 0, penal: 0, avatar: 0 });
@@ -84,12 +88,12 @@
         // Penalización por falta/no presentación:
         // - al jugador marcado se le suma 1 penalización, que se resta al final;
         // - al resto de jugadores de la partida se les suma 1 punto.
-        const faultPlayers = getFaultPlayersFromMatch(m);
+        const faultPlayers = getFaultPlayersFromMatch(m).filter(accepted);
         const faultSet = new Set(faultPlayers);
 
         faultPlayers.forEach(name => {
           const clean = normalizeName(name);
-          if (!clean) return;
+          if (!accepted(clean)) return;
 
           if (!table.has(clean)) {
             table.set(clean, { player: clean, pj: 0, points: 0, vacasWon: 0, vacasLost: 0, jg: 0, jp: 0, penal: 0, avatar: 0 });
@@ -123,7 +127,7 @@
     function calculateAllTimeRanking() {
       const table = new Map();
 
-      state.players.forEach(p => {
+      officialPlayers().forEach(p => {
         table.set(p.name, {
           player: p.name,
           pj: 0,
@@ -136,7 +140,7 @@
       });
 
       state.matches.forEach(m => {
-        if (effectiveStatus(m) !== "confirmed") return;
+        if (effectiveStatus(m) !== "confirmed" || !isMatchRosterValid(m)) return;
 
         const outcome = getMatchOutcome(m);
         if (!outcome.isResolved) return;
@@ -195,21 +199,29 @@
 
     function renderStandings() {
       const allRows = state.calculatedStandings;
-      const rows = allRows.slice(0, 8);
-      const preferredRows = allRows.slice(8);
+      const dual = isDualSeason();
+      const rows = dual ? allRows : allRows.slice(0, 8);
+      const preferredRows = dual ? state.calculatedAvatarStandings : allRows.slice(8);
+      const mainText = document.getElementById("mainRankDescription");
+      if (mainText) mainText.textContent = (dual ? "Liga principal. " : "Liguilla principal: 8 primeros. ") +
+        "Orden: Puntos → DIF → JG → menor JP → menor Penal → menos Avatar";
+      const avatarText = document.getElementById("avatarRankDescription");
+      if (avatarText) avatarText.textContent = dual
+        ? "Liga independiente · " + getSeasonLabel(state.avatarSeasonId)
+        : "Jugadores fuera de la liguilla principal de 8. Prioridad para cubrir ausencias.";
 
       document.getElementById("standingsBody").innerHTML = rows.map((r, i) => `
         <tr class="border-b border-slate-800 hover:bg-slate-800/40 ${
             i < 4
               ? 'bg-emerald-950/40'
-              : i === 7
+              : i === (dual ? rows.length - 1 : 7)
                 ? 'bg-red-950/40'
                 : ''
           }">
           <td class="p-2 font-bold ${
             i < 4
               ? 'text-emerald-300'
-              : i === 7
+              : i === (dual ? rows.length - 1 : 7)
                 ? 'text-red-300'
                 : ''
           }">${i+1}</td>
@@ -229,8 +241,8 @@
       const preferredBody = document.getElementById("preferredAvatarsBody");
       if (preferredBody) {
         preferredBody.innerHTML = preferredRows.map((r, idx) => `
-          <tr class="border-b border-slate-800 hover:bg-slate-800/40">
-            <td class="p-2 font-bold">${idx + 9}</td>
+          <tr class="border-b border-slate-800 hover:bg-slate-800/40 ${dual ? (idx === preferredRows.length - 1 ? "bg-red-950/40" : idx < 2 ? "bg-sky-950/60" : "") : ""}">
+            <td class="p-2 font-bold ${dual ? (idx === preferredRows.length - 1 ? "text-red-300" : idx < 2 ? "text-sky-300" : "") : ""}">${idx + (dual ? 1 : 9)}</td>
             <td class="p-2 font-bold">${renderPlayerMini(r.player)}</td>
             <td class="p-2 text-center">${r.pj}</td>
             <td class="p-2 text-center text-amber-400 font-black">${r.points}</td>

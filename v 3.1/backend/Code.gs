@@ -1,13 +1,33 @@
-const SHEET_ID = "1kmLp6qs9sTmF2f0j6RzHPVfxZK7H97Hf04rseUEd6NE";
+// V3.3.0: configurar solo en el proyecto Apps Script del entorno correspondiente.
+const SHEET_ID = "";
+const BACKEND_ENV = "PROD";
+const BACKEND_VERSION = "3.3.0";
+// Huella de la base PROD aprobada: evita conectar accidentalmente PREPROD a ella.
+const PROD_SHEET_DIGEST = "3c3ebdfe0148d151761d3ae014cc6e9f36aa8858252a99aa8ebb835a9f45a339";
 
-const BACKEND_VERSION = "3.2.9";
+function backendConfigured() {
+  if (!SHEET_ID || !["PREPROD", "PROD"].includes(BACKEND_ENV)) return false;
+  const digest = Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, SHEET_ID)
+    .map(b => ((b + 256) % 256).toString(16).padStart(2, "0")).join("");
+  return BACKEND_ENV === "PROD" ? digest === PROD_SHEET_DIGEST : digest !== PROD_SHEET_DIGEST;
+}
+
+function environmentError() {
+  return jsonResponse({ ok: false, version: BACKEND_VERSION, environment: BACKEND_ENV,
+    error: "Entorno sin configurar o base incompatible." });
+}
 
 function doGet(e) {
   const action = e && e.parameter ? String(e.parameter.action || "") : "";
-  if (action === "getSeasonBonus") return getSeasonBonus();
-  if (action === "getData") return getData();
+  if (action) {
+    if (!backendConfigured() || e.parameter.environment !== BACKEND_ENV) return environmentError();
+    if (action === "getSeasonBonus") return getSeasonBonus();
+    if (action === "getData") return getData();
+  }
   return jsonResponse({
-    ok: true,
+    ok: backendConfigured(),
+    configured: backendConfigured(),
+    environment: BACKEND_ENV,
     version: BACKEND_VERSION,
     message: "Backend Torneo Mus Gents & Lords activo"
   });
@@ -15,6 +35,7 @@ function doGet(e) {
 
 function doPost(e) {
   const body = JSON.parse(e.postData.contents);
+  if (!backendConfigured() || body.environment !== BACKEND_ENV) return environmentError();
   const action = body.action;
 
   if (action === "getData") return getData();
@@ -34,6 +55,7 @@ function getData() {
   const venues = sheetToObjects("venues");
   const seasons = sheetToObjects("seasons");
   const seasonBonus = sheetToObjects("seasonbonus");
+  const seasonplayers = sheetToObjects("seasonplayers");
 
   // Integra los puntos iniciales también en cada jugador. Así la clasificación
   // no depende de que el frontend procese correctamente un array auxiliar.
@@ -41,9 +63,12 @@ function getData() {
     const v = String(s.active || s.Active || s.ACTIVE || s.activa || s.Activa || "").trim().toLowerCase();
     return v === "si" || v === "sí" || v === "yes" || v === "true" || v === "1";
   });
-  const activeSeasonId = active.length === 1 ? Number(active[0].seasonId ?? active[0].SeasonId ?? active[0].id) : null;
+  const main = active.length === 1 ? active[0] :
+    active.length === 2 && active.some(s => String(s.type ?? s.Type ?? "").trim().toLowerCase() === "avatar")
+      ? active.find(s => String(s.type ?? s.Type ?? "").trim().toLowerCase() === "main") : null;
+  const activeSeasonId = main ? Number(main.seasonId ?? main.SeasonId ?? main.id) : null;
   const bonusByPlayer = {};
-  if (Number.isFinite(activeSeasonId)) {
+  if (active.length === 1 && Number.isFinite(activeSeasonId)) {
     seasonBonus.forEach(b => {
       const sid = Number(b.seasonId ?? b.SeasonId ?? b.SEASONID);
       const player = String(b.player ?? b.Player ?? "").trim();
@@ -62,7 +87,7 @@ function getData() {
     ok: true,
     version: BACKEND_VERSION,
     players: playersWithBonus,
-    matches, logs, history, venues, seasons,
+    matches, logs, history, venues, seasons, seasonplayers,
     seasonBonus,
     seasonbonus: seasonBonus,
     activeSeasonId: activeSeasonId
@@ -127,7 +152,14 @@ function savePlayer(body) {
   const rows = sheet.getDataRange().getValues();
   const headers = rows[0];
   const idCol = headers.indexOf("id");
-
+  const roleCol = headers.indexOf("role");
+  const nameCol = headers.indexOf("name");
+  const existing = rows.slice(1).find(r => String(r[idCol]) === String(body.id));
+  const isGuest = (role, name) => String(role || "").trim().toLowerCase() === "guest" ||
+    String(name || "").trim().toLowerCase() === "artista invitado";
+  if (isGuest(body.role, body.name) || (existing && isGuest(existing[roleCol], existing[nameCol]))) {
+    return jsonResponse({ ok: false, error: "Artista Invitado no tiene perfil editable." });
+  }
   let rowIndex = -1;
   for (let i = 1; i < rows.length; i++) {
     if (String(rows[i][idCol]) === String(body.id)) {
