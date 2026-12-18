@@ -63,7 +63,7 @@
       if (validation) {
         const playerValidation = validateSelectedPlayers(false);
         validation.innerHTML = playerValidation.ok
-          ? '<span class="text-emerald-400">Jugadores correctos.</span>'
+          ? '<span class="text-emerald-400">Jugadores correctos: 4 jugadores distintos.</span>'
           : `<span class="text-amber-400">${escapeHtml(playerValidation.message)}</span>`;
       }
 
@@ -95,41 +95,25 @@
       previewMatchResult();
     }
 
-    function validateMatchPlayers(players, seasonId) {
-      const names = players.map(normalizeName);
-      const fail = message => ({ ok: false, message });
-      if (names.length !== 4 || names.some(x => !x)) return fail("Selecciona los 4 jugadores.");
-      const official = names.filter(n => !isGuestName(n));
-      if (new Set(official).size !== official.length) return fail("No puede repetirse ningún jugador oficial en la misma partida.");
-      if (official.length !== 4) {
-        if (getSeasonById(seasonId)?.type !== "avatar") return fail("Artista Invitado solo puede jugar en la liga de avatares.");
-        if (names.slice(0, 2).every(isGuestName) || names.slice(2).every(isGuestName)) {
-          return fail("Cada pareja debe incluir al menos un jugador oficial.");
-        }
+    function validateSelectedPlayers(showAlert = true) {
+      const teamA1 = document.getElementById("teamA1").value;
+      const teamA2 = document.getElementById("teamA2").value;
+      const teamB1 = document.getElementById("teamB1").value;
+      const teamB2 = document.getElementById("teamB2").value;
+      const allPlayers = [teamA1, teamA2, teamB1, teamB2];
+
+      if (allPlayers.some(x => !x)) {
+        const msg = "Selecciona los 4 jugadores.";
+        if (showAlert) alert(msg);
+        return { ok: false, message: msg };
       }
-      const members = getSeasonMemberNames(seasonId);
-      if (members && official.some(name => !members.has(name))) return fail("Hay jugadores no asignados a esta temporada.");
+
+      if (new Set(allPlayers).size !== 4) {
+        const msg = "No puede repetirse ningún jugador en la misma partida.";
+        if (showAlert) alert(msg);
+        return { ok: false, message: msg };
+      }
+
       return { ok: true, message: "OK" };
     }
 
-    function isMatchRosterValid(m) {
-      const seasonId = matchSeasonId(m);
-      const players = [
-        m.teamA_player1 || m.teamA1 || "", m.teamA_player2 || m.teamA2 || "",
-        m.teamB_player1 || m.teamB1 || "", m.teamB_player2 || m.teamB2 || ""
-      ].map(normalizeName);
-      const members = getSeasonMemberNames(seasonId);
-      // No reinterpretar las partidas legacy sin roster.
-      if (!members && !players.some(isGuestName) && getSeasonById(seasonId)?.type !== "avatar") return true;
-      if (!validateMatchPlayers(players, seasonId).ok) return false;
-      const official = new Set(players.filter(n => n && !isGuestName(n)));
-      return [...getWinnerPlayersFromMatch(m).filter(n => !isGuestName(n)),
-        ...getAvatarPlayersFromMatch(m), ...getFaultPlayersFromMatch(m)].every(n => official.has(n));
-    }
-
-    function validateSelectedPlayers(showAlert = true) {
-      const players = ["teamA1", "teamA2", "teamB1", "teamB2"].map(id => document.getElementById(id).value);
-      const result = validateMatchPlayers(players, state.editingSeasonId ?? state.activeSeasonId);
-      if (!result.ok && showAlert) alert(result.message);
-      return result;
-    }

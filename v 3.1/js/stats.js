@@ -1,7 +1,7 @@
     function getPlayerStats(matchesSource = null) {
       const stats = {};
 
-      officialPlayers().forEach(p => {
+      state.players.forEach(p => {
         stats[p.name] = {
           name: p.name,
           played: 0,
@@ -19,7 +19,7 @@
       const sourceMatches = matchesSource || state.matches;
 
       sourceMatches.forEach(m => {
-        if (effectiveStatus(m) !== "confirmed" || !isMatchRosterValid(m)) return;
+        if (effectiveStatus(m) !== "confirmed") return;
 
         const outcome = getMatchOutcome(m);
         if (!outcome.isResolved) return;
@@ -109,10 +109,7 @@
 
     function renderStats() {
       const stats = Object.values(getPlayerStats());
-      const activeIds = getActiveSeasonIds();
-      const activeRosters = activeIds.map(getSeasonMemberNames);
-      const seasonStats = activeIds.length ? Object.values(getPlayerStats(state.matches.filter(m => isActiveSeasonMatch(m))))
-        .filter(p => activeRosters.some(members => !members || members.has(p.name))) : [];
+      const seasonStats = Object.values(getPlayerStats(state.matches.filter(m => isActiveSeasonMatch(m))));
 
       const card = (title, value, subtitle, color) => `
         <div class="bg-slate-950 border border-slate-800 rounded-2xl p-4">
@@ -180,7 +177,7 @@
 
       const pairs = {};
       state.matches.forEach(m => {
-        if (effectiveStatus(m) !== "confirmed" || !isMatchRosterValid(m)) return;
+        if (effectiveStatus(m) !== "confirmed") return;
 
         const outcome = getMatchOutcome(m);
         if (!outcome.isResolved) return;
@@ -195,7 +192,7 @@
           { pair: pairA, players: pairAPlayers },
           { pair: pairB, players: pairBPlayers }
         ].forEach(item => {
-          if (!item.pair || item.players.length !== 2 || item.players.some(isGuestName)) return;
+          if (!item.pair || item.players.length !== 2) return;
 
           pairs[item.pair] = pairs[item.pair] || { pair: item.pair, played: 0, wins: 0, losses: 0 };
           pairs[item.pair].played++;

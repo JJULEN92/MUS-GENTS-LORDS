@@ -1,10 +1,20 @@
     function historyKey(category) {
       const c = String(category || "").toLowerCase();
+      if (c.trim() === "gran pitufo") return "granPitufo";
       if (c.includes("puto")) return "puto";
       if (c.includes("ganador") || c.includes("champion") || c.includes("winner")) return "ganadores";
       if (c.includes("final")) return "finalistas";
       if (c.includes("cuchara")) return "cuchara";
       return "otros";
+    }
+
+    function granPitufoWinner(item) {
+      const winners = String(item?.winners || "").split("/").map(normalizeName).filter(Boolean);
+      return winners.length === 1 && !isGuestName(winners[0]) ? winners[0] : "";
+    }
+
+    function renderGranPitufoIcon(size = 32) {
+      return `<img src="assets/gran-pitufo.png?v=3302" width="${size}" height="${size}" class="inline-block object-contain align-middle" alt="Gran Pitufo" />`;
     }
 
     function playerAvatarByName(name) {
@@ -102,6 +112,13 @@
 
       const grouped = {};
       history.forEach(h => {
+        if (historyKey(h.category) === "granPitufo" && !granPitufoWinner(h)) return;
+        const names = String(h.winners || "").split("/").map(normalizeName);
+        if (names.some(isGuestName)) {
+          const officials = names.filter(n => n && !isGuestName(n));
+          if (!officials.length) return;
+          h = { ...h, winners: officials.join(" / ") };
+        }
         const season = h.season || "Sin temporada";
         grouped[season] = grouped[season] || {};
         grouped[season][historyKey(h.category)] = h;
@@ -139,6 +156,7 @@
                   ${hofAwardCard(row, "ganadores", "🏆", "Winners", "border-emerald-400")}
                   ${hofAwardCard(row, "finalistas", "👏", "Finalists", "border-cyan-400")}
                   ${hofAwardCard(row, "cuchara", "🥄", "Wooden Spoon", "border-orange-400")}
+                  ${row.granPitufo ? hofAwardCard(row, "granPitufo", renderGranPitufoIcon(), "Gran Pitufo", "border-sky-400") : ""}
                 </div>
               </div>
             `;

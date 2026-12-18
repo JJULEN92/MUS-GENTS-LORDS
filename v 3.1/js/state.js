@@ -6,13 +6,6 @@
       venues: [],
       seasons: [],
       seasonBonus: [],
-      seasonBonusAuthoritative: false,
-      seasonPlayers: [],
-      activeSeasonIds: null,
-      avatarSeasonId: null,
-      seasonConfigError: "",
-      seasonIssues: [],
-      calculatedAvatarStandings: [],
       activeSeasonId: null,
       activeSeason: "", // etiqueta visible; la identidad real es activeSeasonId
       currentUser: null,

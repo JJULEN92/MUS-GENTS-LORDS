@@ -1,5 +1,5 @@
     async function saveMyProfile() {
-      if (!state.currentUser || isGuestPlayer(state.currentUser)) return alert("Debes iniciar sesión.");
+      if (!state.currentUser) return alert("Debes iniciar sesión.");
 
       const player = state.players.find(p => normalizeName(p.name) === normalizeName(state.currentUser.name));
       if (!player) return alert("Jugador no encontrado.");
@@ -18,17 +18,7 @@
     }
 
 
-    function granPitufoCount(player) {
-      if (!player || isGuestPlayer(player)) return 0;
-      // Una inscripción por temporada, sin duplicar la misma insignia.
-      const seasons = new Set((state.history || [])
-        .filter(h => historyKey(h.category) === "granPitufo" && granPitufoWinner(h) === normalizeName(player.name))
-        .map(h => h.season));
-      return seasons.size;
-    }
-
     function renderPlayerFlags(player) {
-      if (isGuestPlayer(player)) return "";
       const defs = [
         { key: "flagav", icon: "🧞", title: "Avatar" },
         { key: "flagpen", icon: "⚠️", title: "Penalización" },
@@ -38,14 +28,11 @@
         { key: "flagcm", icon: "🥄", title: "Cuchara de madera" },
         { key: "flagsf", icon: "🏛️", title: "Fundador" }
       ];
-      const pitufoCount = granPitufoCount(player);
       return defs.map(d => {
         const count = Number(player[d.key] || 0);
         if (!count || count < 1) return "";
         return `<span class="player-badge" title="${d.title}">${d.icon.repeat(Math.min(count, 12))}</span>`;
-      }).join("") + (pitufoCount
-        ? `<span class="player-badge" title="Gran Pitufo${pitufoCount > 1 ? " ×" + pitufoCount : ""}">${renderGranPitufoIcon(16).repeat(Math.min(pitufoCount, 12))}</span>`
-        : "");
+      }).join("");
     }
 
 
@@ -55,7 +42,7 @@
       const rivals = {};
 
       state.matches.forEach(m => {
-        if (effectiveStatus(m) !== "confirmed" || !isMatchRosterValid(m)) return;
+        if (effectiveStatus(m) !== "confirmed") return;
 
         const outcome = typeof getMatchOutcome === "function"
           ? getMatchOutcome(m)
@@ -115,7 +102,7 @@
 
       state.matches.forEach(m => {
         const meta = getMatchMeta(m);
-        if (!meta.calc.valid || !meta.calc.complete || effectiveStatus(m) !== "confirmed" || !isMatchRosterValid(m) || isGuestName(name)) return;
+        if (!meta.calc.valid || !meta.calc.complete || effectiveStatus(m) !== "confirmed") return;
 
         const teamA = [normalizeName(m.teamA_player1 || m.teamA1), normalizeName(m.teamA_player2 || m.teamA2)].filter(Boolean);
         const teamB = [normalizeName(m.teamB_player1 || m.teamB1), normalizeName(m.teamB_player2 || m.teamB2)].filter(Boolean);
@@ -147,13 +134,13 @@
           stats.losses++;
         }
 
-        if (partner && !isGuestName(partner)) {
+        if (partner) {
           stats.partners[partner] = stats.partners[partner] || { name: partner, played: 0, wins: 0, losses: 0 };
           stats.partners[partner].played++;
           playerWon ? stats.partners[partner].wins++ : stats.partners[partner].losses++;
         }
 
-        rivals.filter(rival => !isGuestName(rival)).forEach(rival => {
+        rivals.forEach(rival => {
           stats.rivals[rival] = stats.rivals[rival] || { name: rival, played: 0, wins: 0, losses: 0 };
           stats.rivals[rival].played++;
           playerWon ? stats.rivals[rival].wins++ : stats.rivals[rival].losses++;
@@ -187,7 +174,6 @@
     }
 
     function selectProfilePlayer(playerName) {
-      if (isGuestName(playerName)) return;
       state.selectedProfilePlayer = playerName;
       renderPlayers();
     }
@@ -208,7 +194,6 @@
     }
 
     function renderPlayers() {
-      const players = officialPlayers();
       const avatarInput = document.getElementById("profileAvatar");
       const descInput = document.getElementById("profileDescription");
       const profileSelect = document.getElementById("profilePlayerSelect");
@@ -222,14 +207,13 @@
       }
 
       if (profileSelect) {
-        const wanted = state.selectedProfilePlayer || state.currentUser?.name;
-        const current = players.some(p => p.name === wanted) ? wanted : (players[0]?.name || "");
-        profileSelect.innerHTML = players.map(p => `<option value="${escapeHtml(p.name)}">${escapeHtml(p.name)}</option>`).join("");
+        const current = state.selectedProfilePlayer || (state.currentUser ? state.currentUser.name : (state.players[0]?.name || ""));
+        profileSelect.innerHTML = state.players.map(p => `<option value="${escapeHtml(p.name)}">${escapeHtml(p.name)}</option>`).join("");
         profileSelect.value = current;
         state.selectedProfilePlayer = current;
       }
 
-      const selected = players.find(p => normalizeName(p.name) === normalizeName(state.selectedProfilePlayer)) || players[0];
+      const selected = state.players.find(p => normalizeName(p.name) === normalizeName(state.selectedProfilePlayer)) || state.players[0];
       const featured = document.getElementById("playerFeaturedCard");
 
       if (featured && selected) {
@@ -315,7 +299,7 @@
       const grid = document.getElementById("playersGrid");
       if (!grid) return;
 
-      grid.innerHTML = players.map(p => {
+      grid.innerHTML = state.players.map(p => {
         const st = getDetailedPlayerStats(p.name);
         const img = p.avatar || "assets/logo.png?v=0132";
         const desc = p.description || "Jugador oficial del circuito Gents & Lords.";

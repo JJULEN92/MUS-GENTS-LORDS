@@ -5,17 +5,17 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Torneo de Mus Gents & Lords</title>
   <meta name="theme-color" content="#020617" />
-  <link rel="manifest" href="manifest.json?v=0132" />
+  <link rel="manifest" href="manifest.json?v=3302" />
   <link rel="apple-touch-icon" href="assets/logo.png?v=0132" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="apple-mobile-web-app-title" content="Mus G&L" />
   <script src="https://cdn.tailwindcss.com"></script>
-  <link rel="stylesheet" href="css/app.css?v=329">
+  <link rel="stylesheet" href="css/app.css?v=3302">
 </head>
 <body class="bg-slate-950 text-slate-100 min-h-screen">
   <div class="w-full bg-amber-500 text-slate-950 text-center text-xs font-black py-1 tracking-widest">
-    TORNEO DE MUS · GENTS & LORDS</div>
+    TORNEO DE MUS · GENTS & LORDS <span data-environment-label class="hidden">· PREPROD</span></div>
   <section id="loginScreen" class="fixed inset-0 z-[999] flex items-center justify-center p-4 bg-slate-950/95 backdrop-blur-md">
     <div class="absolute inset-0 opacity-45" style="background: url('assets/background.jpg?v=0153') center center / cover no-repeat;"></div>
     <div class="relative w-full max-w-md bg-slate-950/90 border border-amber-500/30 rounded-3xl p-6 shadow-2xl">
@@ -23,6 +23,8 @@
         <img src="assets/logo.png?v=0153" onerror="this.src='assets/logo.png'" class="w-28 h-28 rounded-3xl bg-white p-2 object-contain mx-auto border border-amber-400/70" />
         <h1 class="text-3xl font-black mt-4">Torneo de Mus</h1>
         <p class="text-amber-300 font-black text-sm">Gents & Lords</p>
+        <p data-environment-label class="hidden text-sky-300 font-bold text-sm">PREPROD · Datos de prueba</p>
+        <p id="loginStatus" role="alert" class="hidden mt-2 text-red-300 text-xs break-words"></p>
       </div>
 
       <div class="mt-6 space-y-3">
@@ -83,6 +85,8 @@
     </section>
 
     
+    <section id="seasonConfigWarning" role="alert" class="hidden bg-red-950/60 border border-red-500/40 rounded-xl p-3 text-red-200 text-sm break-words"></section>
+
     <section id="pendingPanel" class="hidden bg-amber-500/10 border border-amber-500/30 rounded-2xl p-4">
       <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-3">
         <div>
@@ -95,7 +99,7 @@
 
 <nav class="flex gap-1 overflow-x-auto scrollbar-hide pb-1">
       <button onclick="showTab(event,'standings')" class="tabBtn bg-emerald-700 px-4 py-2 rounded-lg text-sm font-bold">Rank</button>
-      <button onclick="showTab(event,'rounds')" class="tabBtn bg-slate-800 px-4 py-2 rounded-lg text-sm font-bold">Games</button>
+      <button id="roundsTabBtn" onclick="showTab(event,'rounds')" class="tabBtn bg-slate-800 px-4 py-2 rounded-lg text-sm font-bold">Games</button>
       <button onclick="showTab(event,'stats')" class="tabBtn bg-slate-800 px-4 py-2 rounded-lg text-sm font-bold">Stats</button>
       <button onclick="showTab(event,'venues')" class="tabBtn bg-slate-800 px-4 py-2 rounded-lg text-sm font-bold">Sedes</button>
       <button onclick="showTab(event,'history')" class="tabBtn bg-slate-800 px-4 py-2 rounded-lg text-sm font-bold">Hall</button>
@@ -108,7 +112,7 @@
       <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-2 mb-4">
         <div>
           <h2 class="text-base sm:text-xl font-black">📊 Clasificación temporada</h2>
-          <p class="text-xs text-slate-400">Liguilla principal: 8 primeros. Orden: Puntos → DIF → JG → menor JP → menor Penal → menos Avatar</p>
+          <p id="mainRankDescription" class="text-xs text-slate-400">Liguilla principal: 8 primeros. Orden: Puntos → DIF → JG → menor JP → menor Penal → menos Avatar</p>
           <p class="text-xs text-amber-300 font-bold mt-1">Temporada activa: <span id="activeSeasonLabelRank">-</span></p>
         </div>
       </div>
@@ -136,7 +140,7 @@
       <div class="mt-6 bg-slate-950/60 border border-cyan-700/30 rounded-2xl p-4">
         <div class="mb-4">
           <h2 class="text-base sm:text-xl font-black">🧞 Pozo de avatares</h2>
-          <p class="text-xs text-slate-400 mt-1">Jugadores fuera de la liguilla principal de 8. Prioridad para cubrir ausencias.</p>
+          <p id="avatarRankDescription" class="text-xs text-slate-400 mt-1">Jugadores fuera de la liguilla principal de 8. Prioridad para cubrir ausencias.</p>
         </div>
 
         <div class="overflow-x-auto">
@@ -572,22 +576,22 @@
       <div class="text-xs text-slate-400 mt-2">No cierres ni pulses otros botones.</div>
     </div>
   </div>
-  <script src="js/config.js?v=329"></script>
-  <script src="js/state.js?v=329"></script>
-  <script src="js/api.js?v=329"></script>
-  <script src="js/data.js?v=329"></script>
-  <script src="js/standings.js?v=329"></script>
-  <script src="js/rounds.js?v=329"></script>
-  <script src="js/stats.js?v=329"></script>
-  <script src="js/players.js?v=329"></script>
-  <script src="js/venues.js?v=329"></script>
-  <script src="js/history.js?v=329"></script>
-  <script src="js/logs.js?v=329"></script>
-  <script src="js/match-engine.js?v=329"></script>
-  <script src="js/auth.js?v=329"></script>
-  <script src="js/matches.js?v=329"></script>
-  <script src="js/ui.js?v=329"></script>
-  <script src="js/pwa.js?v=329"></script>
-  <script src="js/app.js?v=329"></script>
+  <script src="js/config.js?v=3302"></script>
+  <script src="js/state.js?v=3302"></script>
+  <script src="js/api.js?v=3302"></script>
+  <script src="js/data.js?v=3302"></script>
+  <script src="js/standings.js?v=3302"></script>
+  <script src="js/rounds.js?v=3302"></script>
+  <script src="js/stats.js?v=3302"></script>
+  <script src="js/players.js?v=3302"></script>
+  <script src="js/venues.js?v=3302"></script>
+  <script src="js/history.js?v=3302"></script>
+  <script src="js/logs.js?v=3302"></script>
+  <script src="js/match-engine.js?v=3302"></script>
+  <script src="js/auth.js?v=3302"></script>
+  <script src="js/matches.js?v=3302"></script>
+  <script src="js/ui.js?v=3302"></script>
+  <script src="js/pwa.js?v=3302"></script>
+  <script src="js/app.js?v=3302"></script>
 </body>
 </html>

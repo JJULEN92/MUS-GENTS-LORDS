@@ -1,3 +1,7 @@
+    function sessionKey(suffix) {
+      return (typeof APP_ENV !== "undefined" && APP_ENV === "PREPROD" ? "mus_preprod_" : "mus_") + suffix;
+    }
+
     function showLoginScreen(force = false) {
       const screen = document.getElementById("loginScreen");
       if (!screen) return;
@@ -22,41 +26,49 @@
     }
 
     function performLogin(id, pass) {
-      const player = state.players.find(p => String(p.id) === String(id));
+      const player = officialPlayers().find(p => String(p.id) === String(id));
       if (!player) return alert("Selecciona un jugador.");
       if (String(player.password || "") !== String(pass || "")) return alert("Clave incorrecta.");
 
       state.currentUser = player;
-      localStorage.setItem("mus_current_user_id", player.id);
-      localStorage.setItem("mus_current_user_name", player.name);
+      localStorage.setItem(sessionKey("current_user_id"), player.id);
+      localStorage.setItem(sessionKey("current_user_name"), player.name);
 
       hideLoginScreen();
       renderActiveUser();
       renderPlayers();
+      renderRoundDashboard();
+      renderPendingPanel();
       renderAdminControls();
     }
 
     function logout() {
       state.currentUser = null;
-      localStorage.removeItem("mus_current_user_id");
-      localStorage.removeItem("mus_current_user_name");
+      localStorage.removeItem(sessionKey("current_user_id"));
+      localStorage.removeItem(sessionKey("current_user_name"));
       renderActiveUser();
+      renderRoundDashboard();
+      renderPendingPanel();
       renderAdminControls();
       showLoginScreen(true);
     }
 
     function restoreLogin() {
-      const id = localStorage.getItem("mus_current_user_id");
+      const id = localStorage.getItem(sessionKey("current_user_id"));
       if (!id) {
+        state.currentUser = null;
         showLoginScreen(true);
         return;
       }
 
-      const player = state.players.find(p => String(p.id) === String(id));
+      const player = officialPlayers().find(p => String(p.id) === String(id));
       if (player) {
         state.currentUser = player;
         hideLoginScreen();
       } else {
+        state.currentUser = null;
+        localStorage.removeItem(sessionKey("current_user_id"));
+        localStorage.removeItem(sessionKey("current_user_name"));
         showLoginScreen(true);
       }
     }
@@ -77,14 +89,14 @@
       const label = getActiveSeasonLabel();
 
       const rank = document.getElementById("activeSeasonLabelRank");
-      if (rank) rank.textContent = label;
+      if (rank) rank.textContent = isDualSeason() ? getSeasonLabel(state.activeSeasonId) : label;
 
       const games = document.getElementById("activeSeasonLabelGames");
       if (games) games.textContent = label;
     }
 
     function requireLogin() {
-      if (!state.currentUser) {
+      if (!state.currentUser || isGuestPlayer(state.currentUser)) {
         alert("Debes identificarte primero.");
         return false;
       }

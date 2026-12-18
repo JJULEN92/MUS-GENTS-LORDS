@@ -16,14 +16,13 @@
           if (!bonusData || !bonusData.ok) throw new Error(bonusData?.error || "getSeasonBonus no disponible");
           const normalizedBonus = normalizeSeasonBonus(bonusData.seasonBonus || bonusData.seasonbonus || []);
           state.seasonBonus = normalizedBonus;
-          state.seasonBonusAuthoritative = true;
           // Si el backend desplegado es el correcto, esta fila debe llegar aquí.
           // Se deja una traza clara en consola para futuras incidencias.
-          console.info("seasonbonus cargado", { version: bonusData.version || "sin-version", count: normalizedBonus.length });
+          console.info("seasonbonus cargado", { version: bonusData.version || "sin-version", rows: normalizedBonus });
         } catch (bonusErr) {
           console.warn("No se pudo refrescar seasonbonus por separado; se usa el recibido en getData", bonusErr);
         }
-        if (!state.seasonConfigError) await persistExpiredAutoConfirmations();
+        await persistExpiredAutoConfirmations();
         renderAll();
         setStatus("Datos actualizados");
       } catch (err) {
@@ -46,9 +45,7 @@
       state.venues = normalizeVenues(data.venues || []);
       state.seasons = normalizeSeasons(data.seasons || []);
       state.seasonBonus = normalizeSeasonBonus(data.seasonBonus || data.seasonbonus || []);
-      state.seasonBonusAuthoritative = Array.isArray(data.seasonBonus) || Array.isArray(data.seasonbonus);
-      state.seasonPlayers = normalizeSeasonPlayers(data.seasonplayers || data.seasonPlayers || []);
-      configureActiveSeasons();
+      state.activeSeasonId = getActiveSeasonId();
       state.activeSeason = getActiveSeasonLabel();
     }
 
@@ -98,142 +95,34 @@
         const seasonId = Number(rawId);
 
         return {
-          seasonId: String(rawId).trim() && Number.isFinite(seasonId) ? seasonId : null,
+          seasonId: Number.isFinite(seasonId) ? seasonId : null,
           season: String(season || "").trim(),
           active: String(active || "").trim(),
-          label: String(label || season || "").trim(),
-          type: String(s.type ?? s.Type ?? "").trim().toLowerCase()
+          label: String(label || season || "").trim()
         };
-      }).filter(s => s.seasonId !== null || isSeasonActive(s));
-    }
-
-    function normalizeSeasonPlayers(rows) {
-      return (rows || []).map(r => ({
-        seasonId: String(r.seasonId ?? r.SeasonId ?? "").trim(),
-        playerId: String(r.playerId ?? r.PlayerId ?? "").trim()
-      })).filter(r => r.seasonId || r.playerId);
-    }
-
-    function isSeasonActive(season) {
-      return ["si", "sí", "yes", "true", "1"].includes(String(season.active || "").trim().toLowerCase());
-    }
-
-    function isGuestPlayer(p) {
-      return !!p && (String(p.role || "").trim().toLowerCase() === "guest" ||
-        normalizeName(p.name).toLowerCase() === "artista invitado");
-    }
-
-    function isGuestName(name) {
-      const clean = normalizeName(name);
-      return clean.toLowerCase() === "artista invitado" ||
-        state.players.some(p => normalizeName(p.name) === clean && isGuestPlayer(p));
-    }
-
-    function officialPlayers() {
-      return state.players.filter(p => !isGuestPlayer(p));
-    }
-
-    function configureActiveSeasons() {
-      const active = state.seasons.filter(isSeasonActive);
-      state.activeSeasonIds = [];
-      state.activeSeasonId = null;
-      state.avatarSeasonId = null;
-      state.seasonConfigError = "";
-      state.seasonIssues = [];
-      const fail = msg => { state.seasonConfigError = msg; };
-      if (!active.length) return;
-      if (active.length > 2 || active.some(s => s.seasonId == null || !Number.isInteger(s.seasonId) || s.seasonId <= 0 || state.seasons.filter(t => t.seasonId === s.seasonId).length !== 1)) {
-        return fail("Configuración inválida: ID de temporada activa inválido, duplicado o más de dos temporadas activas.");
-      }
-      const main = active.length === 1 ? active[0] : active.find(s => s.type === "main");
-      const avatar = active.length === 2 ? active.find(s => s.type === "avatar") : null;
-      if (!main || (active.length === 2 && !avatar)) {
-        return fail("Dos temporadas activas requieren exactamente una main y una avatar.");
-      }
-      const seen = new Set();
-      const assigned = new Set();
-      const assignedNames = new Set();
-      const activeIds = new Set(active.map(s => s.seasonId));
-      for (const row of state.seasonPlayers) {
-        const sid = Number(row.seasonId);
-        const matchingPlayers = state.players.filter(p => String(p.id) === row.playerId);
-        const player = matchingPlayers.length === 1 ? matchingPlayers[0] : null;
-        const key = JSON.stringify([sid, row.playerId]);
-        if (!row.seasonId || !row.playerId || !getSeasonById(sid) || !player || isGuestPlayer(player) || seen.has(key)) {
-          return fail("seasonplayers contiene una asignación duplicada, incompleta, invitada o con referencia inválida.");
-        }
-        seen.add(key);
-        if (!activeIds.has(sid)) continue;
-        if (assigned.has(row.playerId) || assignedNames.has(player.name)) {
-          return fail("Un jugador oficial está asignado a las dos ligas activas o tiene un nombre duplicado.");
-        }
-        assigned.add(row.playerId);
-        assignedNames.add(player.name);
-      }
-      if (avatar && active.some(s => !state.seasonPlayers.some(r => Number(r.seasonId) === s.seasonId))) {
-        return fail("Las dos ligas activas necesitan miembros en seasonplayers.");
-      }
-      state.activeSeasonId = main.seasonId;
-      state.avatarSeasonId = avatar?.seasonId ?? null;
-      state.activeSeasonIds = avatar ? [main.seasonId, avatar.seasonId] : [main.seasonId];
-    }
-
-    function getActiveSeasonIds() {
-      return state.activeSeasonIds ?? (state.activeSeasonId == null ? [] : [state.activeSeasonId]);
+      }).filter(s => s.seasonId !== null);
     }
 
     function getActiveSeasonId() {
-      return state.activeSeasonId;
-    }
-
-    function isDualSeason() {
-      return state.avatarSeasonId != null && !state.seasonConfigError;
+      const active = (state.seasons || []).filter(s => {
+        const value = String(s.active || "").trim().toLowerCase();
+        return value === "si" || value === "sí" || value === "yes" || value === "true" || value === "1";
+      });
+      if (active.length !== 1) {
+        console.error(`Configuración de temporadas inválida: se esperaba 1 activa y hay ${active.length}.`);
+        return null;
+      }
+      return active[0].seasonId;
     }
 
     function getSeasonById(seasonId) {
-      if (seasonId == null || String(seasonId).trim() === "") return null;
       const id = Number(seasonId);
       return (state.seasons || []).find(s => s.seasonId === id) || null;
     }
 
-    function getSeasonLabel(seasonId) {
-      const season = getSeasonById(seasonId);
-      return season?.label || season?.season || "";
-    }
-
     function getActiveSeasonLabel() {
-      if (state.seasonConfigError) return "Configuración inválida";
-      return getActiveSeasonIds().map(getSeasonLabel).filter(Boolean).join(" · ") || "Sin temporada activa";
-    }
-
-    // null conserva el modo histórico sin asignaciones explícitas.
-    function getSeasonMemberNames(seasonId) {
-      const rows = state.seasonPlayers.filter(r => Number(r.seasonId) === Number(seasonId));
-      if (!rows.length) return null;
-      const ids = new Set(rows.map(r => r.playerId));
-      return new Set(officialPlayers().filter(p => ids.has(String(p.id))).map(p => p.name));
-    }
-
-    function getSeasonIssues() {
-      if (state.seasonConfigError) return [state.seasonConfigError];
-      const issues = [];
-      state.matches.filter(m => isActiveSeasonMatch(m) && m.id && !isMatchRosterValid(m)).forEach(m =>
-        issues.push("Partida " + matchSeasonId(m) + "/" + m.id + ": participantes o asignaciones inválidas."));
-      state.seasonBonus.filter(b => getActiveSeasonIds().includes(Number(b.seasonId))).forEach(b => {
-        const members = getSeasonMemberNames(b.seasonId);
-        if (isGuestName(b.player) || (members && !members.has(b.player))) {
-          issues.push("Bonus de temporada " + b.seasonId + " con jugador no asignado.");
-        }
-      });
-      return issues;
-    }
-
-    function renderSeasonIssues() {
-      state.seasonIssues = getSeasonIssues();
-      const el = document.getElementById("seasonConfigWarning");
-      if (!el) return;
-      el.classList.toggle("hidden", !state.seasonIssues.length);
-      el.textContent = state.seasonIssues.join(" ");
+      const active = getSeasonById(state.activeSeasonId);
+      return active?.label || active?.season || "Sin temporada activa";
     }
 
     function normalizePlayers(players) {
@@ -243,7 +132,7 @@
         const avatarLooksNumeric = rawAvatar !== "" && !isNaN(Number(rawAvatar));
         return {
           ...p,
-          id: String(p.id).trim(),
+          id: String(p.id),
           name: normalizeName(p.name),
           role: p.role || "player",
           penal: Number(p.penal || 0),
@@ -263,11 +152,9 @@
     }
 
     function renderAll() {
-      renderSeasonIssues();
       renderLoginPlayers();
       renderPlayerSelects();
       state.calculatedStandings = calculateStandings();
-      state.calculatedAvatarStandings = isDualSeason() ? calculateStandings(state.avatarSeasonId) : [];
       renderStandings();
       renderRoundDashboard();
       renderStats();
@@ -283,7 +170,7 @@
     }
 
     function renderLoginPlayers() {
-      const options = '<option value="">Selecciona jugador</option>' + officialPlayers().map(p =>
+      const options = '<option value="">Selecciona jugador</option>' + state.players.map(p =>
         `<option value="${escapeHtml(p.id)}">${escapeHtml(p.name)}${p.role === "admin" ? " 👑" : ""}</option>`
       ).join("");
 
@@ -303,12 +190,11 @@
     }
 
     function renderPlayerSelects() {
-      const options = '<option value="">Jugador</option>' + officialPlayers().map(p => `<option value="${escapeHtml(p.name)}">${escapeHtml(p.name)}</option>`).join("");
+      const options = '<option value="">Jugador</option>' + state.players.map(p => `<option value="${escapeHtml(p.name)}">${escapeHtml(p.name)}</option>`).join("");
       document.querySelectorAll(".playerSelect").forEach(sel => {
         const current = sel.value;
         sel.innerHTML = options;
-        if (state.isEditing && isGuestName(current)) ensureSelectOption(sel.id, current);
-        else sel.value = current;
+        sel.value = current;
       });
     }
 

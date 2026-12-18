@@ -24,12 +24,6 @@
     function setStatus(txt) {
       const now = new Date().toLocaleTimeString("es-ES", { hour: "2-digit", minute: "2-digit", second: "2-digit" });
       document.getElementById("appStatus").textContent = `${txt} · ${now}`;
-      const loginStatus = document.getElementById("loginStatus");
-      if (loginStatus) {
-        const error = String(txt).startsWith("Error");
-        loginStatus.classList.toggle("hidden", !error);
-        loginStatus.textContent = error ? txt : "";
-      }
     }
 
     function normalizeName(name) {
@@ -41,7 +35,7 @@
     function matchSeasonId(match) {
       const raw = match?.seasonId ?? match?.SeasonId ?? match?.SEASONID ?? "";
       const id = Number(raw);
-      return String(raw).trim() && Number.isFinite(id) ? id : null;
+      return Number.isFinite(id) ? id : null;
     }
 
     function findMatch(matchId, seasonId = state.activeSeasonId) {
@@ -57,7 +51,8 @@
     }
 
     function isActiveSeasonMatch(match) {
-      return getActiveSeasonIds().includes(matchSeasonId(match));
+      if (state.activeSeasonId === null) return false;
+      return matchSeasonId(match) === state.activeSeasonId;
     }
 
     function escapeHtml(value) {
@@ -82,8 +77,6 @@
         players: state.players,
         matches: state.matches,
         calculatedStandings: state.calculatedStandings,
-        calculatedAvatarStandings: state.calculatedAvatarStandings,
-        seasonPlayers: state.seasonPlayers,
         logs: state.logs
       };
       const blob = new Blob([JSON.stringify(backup, null, 2)], { type: "application/json" });

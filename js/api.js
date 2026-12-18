@@ -33,10 +33,39 @@
     }
 
 
+    document.querySelectorAll("[data-environment-label]").forEach(el => {
+      el.classList.toggle("hidden", APP_ENV !== "PREPROD");
+    });
+
+    let environmentCheck = null;
+
+    function verifyApiEnvironment() {
+      if (!environmentCheck) {
+        environmentCheck = (async () => {
+          if (!["PREPROD", "PROD"].includes(APP_ENV) ||
+              !/^https:\/\/script\.google\.com\/macros\/s\/[^/]+\/exec$/.test(API_URL)) {
+            throw new Error("Configura el endpoint /exec de " + APP_ENV + " antes de cargar datos.");
+          }
+          if (window.location.hostname && window.location.hostname.endsWith(".github.io")) {
+            const preprodPath = /(?:^|\/)PREPROD(?:\/|$)/i.test(window.location.pathname || "");
+            if (preprodPath !== (APP_ENV === "PREPROD")) throw new Error("La carpeta no coincide con " + APP_ENV);
+          }
+          const res = await fetch(API_URL + "?_=" + Date.now(), { method: "GET", cache: "no-store" });
+          const info = await res.json();
+          if (!info.ok || !info.configured || info.environment !== APP_ENV || info.version !== APP_VERSION) {
+            throw new Error("El backend no coincide con " + APP_ENV + " " + APP_VERSION + ". No se cargarán ni guardarán datos.");
+          }
+          return info;
+        })().catch(err => { environmentCheck = null; throw err; });
+      }
+      return environmentCheck;
+    }
+
     async function api(action, payload = {}) {
+      await verifyApiEnvironment();
       const res = await fetch(API_URL, {
         method: "POST",
-        body: JSON.stringify({ action, ...payload })
+        body: JSON.stringify({ action, ...payload, environment: APP_ENV })
       });
       const txt = await res.text();
       try {
@@ -48,7 +77,8 @@
 
 
     async function apiGet(action) {
-      const url = `${API_URL}?action=${encodeURIComponent(action)}&_=${Date.now()}`;
+      await verifyApiEnvironment();
+      const url = `${API_URL}?action=${encodeURIComponent(action)}&environment=${encodeURIComponent(APP_ENV)}&_=${Date.now()}`;
       const res = await fetch(url, { method: "GET", cache: "no-store" });
       const txt = await res.text();
       try { return JSON.parse(txt); }
