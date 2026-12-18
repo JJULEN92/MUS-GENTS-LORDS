@@ -38,12 +38,13 @@
         { key: "flagcm", icon: "🥄", title: "Cuchara de madera" },
         { key: "flagsf", icon: "🏛️", title: "Fundador" }
       ];
+      const pitufoCount = granPitufoCount(player);
       return defs.map(d => {
         const count = Number(player[d.key] || 0);
         if (!count || count < 1) return "";
         return `<span class="player-badge" title="${d.title}">${d.icon.repeat(Math.min(count, 12))}</span>`;
-      }).join("") + (granPitufoCount(player)
-        ? `<span class="player-badge text-sky-300" title="Gran Pitufo">🏅 ${"Gran Pitufo" + (granPitufoCount(player) > 1 ? " ×" + granPitufoCount(player) : "")}</span>`
+      }).join("") + (pitufoCount
+        ? `<span class="player-badge" title="Gran Pitufo${pitufoCount > 1 ? " ×" + pitufoCount : ""}">${renderGranPitufoIcon(16).repeat(Math.min(pitufoCount, 12))}</span>`
         : "");
     }
 

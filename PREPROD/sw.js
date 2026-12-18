@@ -1,13 +1,13 @@
 // Cache exclusivo de esta ruta (PREPROD y PROD comparten origen).
 const SCOPE = new URL(self.registration.scope);
 const CACHE_PREFIX = "mus-gents-lords-" + encodeURIComponent(SCOPE.pathname) + "-v";
-const CACHE_NAME = CACHE_PREFIX + "330";
+const CACHE_NAME = CACHE_PREFIX + "3301";
 const ASSETS = [
-  "./index.html?v=330", "./manifest.json?v=330", "./assets/logo.png?v=330",
-  "./assets/background.jpg?v=330", "./css/app.css?v=330",
+  "./index.html?v=3301", "./manifest.json?v=3301", "./assets/logo.png?v=3301",
+  "./assets/background.jpg?v=3301", "./assets/gran-pitufo.png?v=3301", "./css/app.css?v=3301",
   ...["config","state","api","data","standings","rounds","stats","players","venues",
       "history","logs","match-engine","auth","matches","ui","pwa","app"]
-    .map(name => "./js/" + name + ".js?v=330")
+    .map(name => "./js/" + name + ".js?v=3301")
 ];
 
 self.addEventListener("install", event => {
@@ -29,7 +29,7 @@ self.addEventListener("fetch", event => {
     const cache = await caches.open(CACHE_NAME);
     const cached = await cache.match(event.request);
     if (cached) return cached;
-    if (event.request.mode === "navigate") return (await cache.match("./index.html?v=330")) || Response.error();
+    if (event.request.mode === "navigate") return (await cache.match("./index.html?v=3301")) || Response.error();
     return Response.error();
   }));
 });

@@ -13,6 +13,10 @@
       return winners.length === 1 && !isGuestName(winners[0]) ? winners[0] : "";
     }
 
+    function renderGranPitufoIcon(size = 32) {
+      return `<img src="assets/gran-pitufo.png?v=3301" width="${size}" height="${size}" class="inline-block object-contain align-middle" alt="Gran Pitufo" />`;
+    }
+
     function playerAvatarByName(name) {
       const clean = normalizeName(String(name || "").split("/")[0].trim());
       const player = state.players.find(p => normalizeName(p.name) === clean);
@@ -152,7 +156,7 @@
                   ${hofAwardCard(row, "ganadores", "🏆", "Winners", "border-emerald-400")}
                   ${hofAwardCard(row, "finalistas", "👏", "Finalists", "border-cyan-400")}
                   ${hofAwardCard(row, "cuchara", "🥄", "Wooden Spoon", "border-orange-400")}
-                  ${row.granPitufo ? hofAwardCard(row, "granPitufo", "🏅", "Gran Pitufo", "border-sky-400") : ""}
+                  ${row.granPitufo ? hofAwardCard(row, "granPitufo", renderGranPitufoIcon(), "Gran Pitufo", "border-sky-400") : ""}
                 </div>
               </div>
             `;

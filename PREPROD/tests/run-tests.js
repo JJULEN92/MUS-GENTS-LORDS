@@ -305,9 +305,14 @@ test('T54 Hall y perfil Gran Pitufo desde history, no duplicado ni invitados',()
     {season:'2026',category:'Gran Pitufo',winners:'I'},{season:'2026',category:'Gran Pitufo',winners:'I'},
     {season:'2027',category:'Gran Pitufo',winners:'I'},{season:'2028',category:'Gran Pitufo',winners:GUEST}];apply(p);
   eq(run('granPitufoCount(state.players[8])'),2);eq(run('granPitufoCount(state.players[12])'),0);
-  ok(run('renderPlayerFlags(state.players[8])').includes('Gran Pitufo ×2'));
+  const badge=run('renderPlayerFlags(state.players[8])');
+  ok(badge.includes('title="Gran Pitufo ×2"'));
+  eq((badge.match(/assets\/gran-pitufo\.png\?v=3301/g)||[]).length,2);
+  eq(badge.replace(/<[^>]*>/g,'').trim(),'');
+  ok(!run('renderPlayerFlags(state.players[0])').includes('gran-pitufo.png'));
   const el=mockDom(['historyGrid']);run('renderHistory()');
   eq((el.historyGrid.innerHTML.match(/>Gran Pitufo</g)||[]).length,2);ok(el.historyGrid.innerHTML.includes('Puto Amo'));ok(!el.historyGrid.innerHTML.includes(GUEST));
+  eq((el.historyGrid.innerHTML.match(/assets\/gran-pitufo\.png\?v=3301/g)||[]).length,2);
   eq(rowFor(jsonEval('calculateStandings(6)'),'I').points,0);
 });
 
@@ -374,10 +379,10 @@ test('T60 caché y sesión PREPROD no comparten claves PROD',async()=>{
   const scope='https://example.github.io/project/PREPROD/',handlers={},deleted=[];
   const pre='mus-gents-lords-'+encodeURIComponent('/project/PREPROD/')+'-v';
   const swCtx=vm.createContext({URL,Promise,self:{registration:{scope},clients:{claim(){}},addEventListener:(name,fn)=>handlers[name]=fn},
-    caches:{keys:async()=>[pre+'329',pre+'330','mus-gents-lords-v329','mus-gents-lords-'+encodeURIComponent('/project/v%203.1/')+'-v330'],delete:async key=>deleted.push(key)}});
+    caches:{keys:async()=>[pre+'329',pre+'330',pre+'3301','mus-gents-lords-v329','mus-gents-lords-'+encodeURIComponent('/project/v%203.1/')+'-v330'],delete:async key=>deleted.push(key)}});
   vm.runInContext(fs.readFileSync(path.join(root,'sw.js'),'utf8'),swCtx);
   let p;handlers.activate({waitUntil:value=>p=value});await p;
-  eq(JSON.stringify(deleted),JSON.stringify([pre+'329']));
+  eq(JSON.stringify(deleted),JSON.stringify([pre+'329',pre+'330']));
   let intercepted=false;handlers.fetch({request:{url:'https://example.github.io/project/v%203.1/index.html',method:'GET'},respondWith:()=>intercepted=true});eq(intercepted,false);
   const authSrc=fs.readFileSync(path.join(root,'js','auth.js'),'utf8');
   for(const env of ['PREPROD','PROD']){
@@ -388,7 +393,7 @@ test('T60 caché y sesión PREPROD no comparten claves PROD',async()=>{
 test('T61 versión recursos coherente y guardas de configuración',()=>{
   const html=fs.readFileSync(path.join(root,'index.html'),'utf8');
   const scripts=[...html.matchAll(/src="(js\/[^"]+)\?v=(\d+)"/g)];
-  ok(scripts.length>0&&scripts.every(x=>x[2]==='330'));
+  ok(scripts.length>0&&scripts.every(x=>x[2]==='3301'));
   const config=fs.readFileSync(path.join(root,'js','config.js'),'utf8');
   ok(/const API_URL = "[^"]*";/.test(config));
   ok(/const APP_ENV = "(PREPROD|PROD)";/.test(config));
@@ -421,6 +426,30 @@ test('T63 confirmar y rechazar la tarjeta avatar con ID compartido',async()=>{
     eq(calls[0].seasonId,6);eq(calls[0].status,'confirmed');eq(calls[1].seasonId,6);eq(calls[1].status,'rejected');eq(calls[1].rejectionReason,'Revisión de prueba');
     eq(run('state.matches[0].status'),'confirmed');
   }finally{ctx.loadData=oldLoad;ctx.prompt=oldPrompt;}
+});
+test('T64 misma edicion, premios de las dos ligas agrupados sin alterar sus IDs',()=>{
+  const p=dualPayload();
+  p.seasons.filter(s=>[5,6].includes(Number(s.seasonId))).forEach(s=>s.season='2026-2027');
+  p.history=[{season:'2026-2027',category:'Puto Amo',winners:'A'}, {season:'2026-2027',category:'Gran Pitufo',winners:'I'}, {season:'2025-2026',category:'Puto Amo',winners:'B'}];
+  apply(p);eq(run('state.activeSeasonId'),5);eq(run('state.avatarSeasonId'),6);
+  const el=mockDom(['historyGrid']);run('renderHistory()');
+  const html=el.historyGrid.innerHTML;
+  eq((html.match(/>2026-2027</g)||[]).length,1);eq((html.match(/>2025-2026</g)||[]).length,1);
+  eq((html.match(/>Gran Pitufo</g)||[]).length,1);
+  ok(html.indexOf('>Gran Pitufo<') < html.indexOf('>2025-2026<'));
+});
+test('T65 icono PNG incluido en precache y recursos de frontend coherentes',async()=>{
+  const handlers={};let added=[],cacheName='';
+  const swCtx=vm.createContext({URL,Promise,self:{registration:{scope:'https://example.github.io/project/PREPROD/'},skipWaiting(){},addEventListener:(name,fn)=>handlers[name]=fn},
+    caches:{open:async name=>{cacheName=name;return {addAll:async paths=>{added=Array.from(paths);}};}}});
+  vm.runInContext(fs.readFileSync(path.join(root,'sw.js'),'utf8'),swCtx);
+  let done;handlers.install({waitUntil:value=>done=value});await done;
+  ok(cacheName.endsWith('-v3301'));
+  ok(added.includes('./assets/gran-pitufo.png?v=3301'));
+  const png=fs.readFileSync(path.join(root,'assets','gran-pitufo.png'));
+  eq(png.subarray(0,8).toString('hex'),'89504e470d0a1a0a');
+  const html=fs.readFileSync(path.join(root,'index.html'),'utf8');
+  for(const [,script] of html.matchAll(/src="(js\/[^"]+\?v=3301)"/g))ok(added.includes('./'+script));
 });
 (async()=>{
   let pass=0,fail=0;

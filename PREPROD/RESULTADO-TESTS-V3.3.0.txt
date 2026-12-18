@@ -66,5 +66,7 @@ PASS T60 caché y sesión PREPROD no comparten claves PROD
 PASS T61 versión recursos coherente y guardas de configuración
 PASS T62 edición y guardado invitado usa temporada de la tarjeta, no principal
 PASS T63 confirmar y rechazar la tarjeta avatar con ID compartido
+PASS T64 misma edicion, premios de las dos ligas agrupados sin alterar sus IDs
+PASS T65 icono PNG incluido en precache y recursos de frontend coherentes
 
-RESULT: 68 PASS / 0 FAIL / 68 TOTAL
+RESULT: 70 PASS / 0 FAIL / 70 TOTAL
