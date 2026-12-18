@@ -307,12 +307,12 @@ test('T54 Hall y perfil Gran Pitufo desde history, no duplicado ni invitados',()
   eq(run('granPitufoCount(state.players[8])'),2);eq(run('granPitufoCount(state.players[12])'),0);
   const badge=run('renderPlayerFlags(state.players[8])');
   ok(badge.includes('title="Gran Pitufo ×2"'));
-  eq((badge.match(/assets\/gran-pitufo\.png\?v=3302/g)||[]).length,2);
+  eq((badge.match(/assets\/gran-pitufo\.png\?v=3303/g)||[]).length,2);
   eq(badge.replace(/<[^>]*>/g,'').trim(),'');
   ok(!run('renderPlayerFlags(state.players[0])').includes('gran-pitufo.png'));
   const el=mockDom(['historyGrid']);run('renderHistory()');
   eq((el.historyGrid.innerHTML.match(/>Gran Pitufo</g)||[]).length,2);ok(el.historyGrid.innerHTML.includes('Puto Amo'));ok(!el.historyGrid.innerHTML.includes(GUEST));
-  eq((el.historyGrid.innerHTML.match(/assets\/gran-pitufo\.png\?v=3302/g)||[]).length,2);
+  eq((el.historyGrid.innerHTML.match(/assets\/gran-pitufo\.png\?v=3303/g)||[]).length,2);
   eq(rowFor(jsonEval('calculateStandings(6)'),'I').points,0);
 });
 
@@ -379,10 +379,10 @@ test('T60 caché y sesión PREPROD no comparten claves PROD',async()=>{
   const scope='https://example.github.io/project/PREPROD/',handlers={},deleted=[];
   const pre='mus-gents-lords-'+encodeURIComponent('/project/PREPROD/')+'-v';
   const swCtx=vm.createContext({URL,Promise,self:{registration:{scope},clients:{claim(){}},addEventListener:(name,fn)=>handlers[name]=fn},
-    caches:{keys:async()=>[pre+'329',pre+'330',pre+'3301',pre+'3302','mus-gents-lords-v329','mus-gents-lords-'+encodeURIComponent('/project/v%203.1/')+'-v330'],delete:async key=>deleted.push(key)}});
+    caches:{keys:async()=>[pre+'329',pre+'330',pre+'3301',pre+'3302',pre+'3303','mus-gents-lords-v329','mus-gents-lords-'+encodeURIComponent('/project/v%203.1/')+'-v330'],delete:async key=>deleted.push(key)}});
   vm.runInContext(fs.readFileSync(path.join(root,'sw.js'),'utf8'),swCtx);
   let p;handlers.activate({waitUntil:value=>p=value});await p;
-  eq(JSON.stringify(deleted),JSON.stringify([pre+'329',pre+'330',pre+'3301']));
+  eq(JSON.stringify(deleted),JSON.stringify([pre+'329',pre+'330',pre+'3301',pre+'3302']));
   let intercepted=false;handlers.fetch({request:{url:'https://example.github.io/project/v%203.1/index.html',method:'GET'},respondWith:()=>intercepted=true});eq(intercepted,false);
   const authSrc=fs.readFileSync(path.join(root,'js','auth.js'),'utf8');
   for(const env of ['PREPROD','PROD']){
@@ -393,7 +393,7 @@ test('T60 caché y sesión PREPROD no comparten claves PROD',async()=>{
 test('T61 versión recursos coherente y guardas de configuración',()=>{
   const html=fs.readFileSync(path.join(root,'index.html'),'utf8');
   const scripts=[...html.matchAll(/src="(js\/[^"]+)\?v=(\d+)"/g)];
-  ok(scripts.length>0&&scripts.every(x=>x[2]==='3302'));
+  ok(scripts.length>0&&scripts.every(x=>x[2]==='3303'));
   const config=fs.readFileSync(path.join(root,'js','config.js'),'utf8');
   ok(/const API_URL = "[^"]*";/.test(config));
   ok(/const APP_ENV = "(PREPROD|PROD)";/.test(config));
@@ -444,12 +444,12 @@ test('T65 icono PNG incluido en precache y recursos de frontend coherentes',asyn
     caches:{open:async name=>{cacheName=name;return {addAll:async paths=>{added=Array.from(paths);}};}}});
   vm.runInContext(fs.readFileSync(path.join(root,'sw.js'),'utf8'),swCtx);
   let done;handlers.install({waitUntil:value=>done=value});await done;
-  ok(cacheName.endsWith('-v3302'));
-  ok(added.includes('./assets/gran-pitufo.png?v=3302'));
+  ok(cacheName.endsWith('-v3303'));
+  ok(added.includes('./assets/gran-pitufo.png?v=3303'));
   const png=fs.readFileSync(path.join(root,'assets','gran-pitufo.png'));
   eq(png.subarray(0,8).toString('hex'),'89504e470d0a1a0a');
   const html=fs.readFileSync(path.join(root,'index.html'),'utf8');
-  for(const [,script] of html.matchAll(/src="(js\/[^"]+\?v=3302)"/g))ok(added.includes('./'+script));
+  for(const [,script] of html.matchAll(/src="(js\/[^"]+\?v=3303)"/g))ok(added.includes('./'+script));
 });
 test('T66 SW raiz PROD no intercepta PREPROD ni otras versiones',async()=>{
   const handlers={},deleted=[];
@@ -458,20 +458,41 @@ test('T66 SW raiz PROD no intercepta PREPROD ni otras versiones',async()=>{
   const pre='mus-gents-lords-'+encodeURIComponent('/project/PREPROD/')+'-v3301';
   const alt='mus-gents-lords-'+encodeURIComponent('/project/v%203.1/')+'-v3301';
   const c=vm.createContext({URL,Promise,fetch:async()=>({ok:true}),self:{registration:{scope},clients:{claim(){}},addEventListener:(name,fn)=>handlers[name]=fn},
-    caches:{keys:async()=>[prod+'3301',prod+'3302',pre,alt],delete:async key=>deleted.push(key)}});
+    caches:{keys:async()=>[prod+'3301',prod+'3302',prod+'3303',pre,alt],delete:async key=>deleted.push(key)}});
   vm.runInContext(fs.readFileSync(path.join(root,'sw.js'),'utf8'),c);
   let done;handlers.activate({waitUntil:value=>done=value});await done;
-  eq(JSON.stringify(deleted),JSON.stringify([prod+'3301']));
+  eq(JSON.stringify(deleted),JSON.stringify([prod+'3301',prod+'3302']));
   for(const entry of ['PREPROD/','PREPROD/index.html','PREPROD/js/config.js','v%203.1/index.html','v%203.1/assets/logo.png','V%2020%20estable%20sin%20modular/index.html']){
     let intercepted=false;handlers.fetch({request:{url:scope+entry,method:'GET',mode:'navigate'},respondWith:()=>intercepted=true});eq(intercepted,false,entry);
   }
-  for(const entry of ['', '?v=300','index.html?v=3302','js/config.js?v=3302','assets/gran-pitufo.png?v=3302','players/player.jpg']){
+  for(const entry of ['', '?v=300','index.html?v=3303','js/config.js?v=3303','assets/gran-pitufo.png?v=3303','players/player.jpg']){
     let intercepted=false;handlers.fetch({request:{url:scope+entry,method:'GET'},respondWith:()=>{intercepted=true;}});eq(intercepted,true,entry);
   }
 });
-test('T67 manifest conserva la ruta de inicio historica de PROD raiz',()=>{
+test('T67 manifest conserva la ruta de inicio de cada entorno',()=>{
   const manifest=JSON.parse(fs.readFileSync(path.join(root,'manifest.json'),'utf8'));
-  eq(manifest.start_url,'./?v=300');eq(manifest.scope,'./');
+  const config=fs.readFileSync(path.join(root,'js','config.js'),'utf8');
+  eq(manifest.start_url,config.includes('const APP_ENV = "PROD"')?'./?v=300':'./index.html?v=330');eq(manifest.scope,'./');
+});
+test('T68 Rules enlaza el PDF con nombre permanente, relativo al entorno',()=>{
+  const html=fs.readFileSync(path.join(root,'index.html'),'utf8');
+  const rules=html.split('id="tab-rules"')[1].split('</section>')[0];
+  ok(rules.includes('href="docs/reglamento-mus.pdf" target="_blank" rel="noopener noreferrer"'));
+  ok(rules.includes('Consultar reglamento vigente (PDF)'));
+  const pdf=fs.readFileSync(path.join(root,'docs','reglamento-mus.pdf'));
+  eq(pdf.subarray(0,5).toString('ascii'),'%PDF-');
+});
+test('T69 Reglamento permanece fuera del precache y se solicita normalmente en cada entorno',async()=>{
+  for(const scope of ['https://example.github.io/project/','https://example.github.io/project/PREPROD/']){
+    const handlers={};let added=[];
+    const c=vm.createContext({URL,Promise,self:{registration:{scope},skipWaiting(){},addEventListener:(name,fn)=>handlers[name]=fn},
+      caches:{open:async()=>({addAll:async paths=>{added=Array.from(paths);}})}});
+    vm.runInContext(fs.readFileSync(path.join(root,'sw.js'),'utf8'),c);
+    let done;handlers.install({waitUntil:value=>done=value});await done;
+    ok(!added.some(p=>p.includes('reglamento-mus.pdf')));
+    let intercepted=false;handlers.fetch({request:{url:scope+'docs/reglamento-mus.pdf',method:'GET',mode:'navigate'},respondWith:()=>intercepted=true});
+    eq(intercepted,false);
+  }
 });
 (async()=>{
   let pass=0,fail=0;

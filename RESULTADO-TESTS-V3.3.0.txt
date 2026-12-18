@@ -69,6 +69,8 @@ PASS T63 confirmar y rechazar la tarjeta avatar con ID compartido
 PASS T64 misma edicion, premios de las dos ligas agrupados sin alterar sus IDs
 PASS T65 icono PNG incluido en precache y recursos de frontend coherentes
 PASS T66 SW raiz PROD no intercepta PREPROD ni otras versiones
-PASS T67 manifest conserva la ruta de inicio historica de PROD raiz
+PASS T67 manifest conserva la ruta de inicio de cada entorno
+PASS T68 Rules enlaza el PDF con nombre permanente, relativo al entorno
+PASS T69 Reglamento permanece fuera del precache y se solicita normalmente en cada entorno
 
-RESULT: 72 PASS / 0 FAIL / 72 TOTAL
+RESULT: 74 PASS / 0 FAIL / 74 TOTAL

@@ -32,3 +32,11 @@
 - Parche consolidado para raíz del repositorio. Config frontend incluye el /exec PROD ya comprobado. No requiere nuevo despliegue de Apps Script ni cambios en el Excel por esta corrección. La plantilla local de Code.gs mantiene Sheet ID vacío.
 - Ajuste del SW: rutas propias de cada entorno; si PROD es raíz, no intercepta PREPROD ni otras subcarpetas de versiones. Caché por scope, recursos v3302. Se conserva la ruta de arranque del manifest de la baseline (`./?v=300`) para favorecer continuidad de PWA; verificar en los dispositivos que ya usaban la app.
 - No se cambia ninguna regla deportiva. Pendiente comprobar la URL raíz desplegada, la PWA existente y activar ambas ligas con el calendario real.
+
+## Reglamento vigente (18/12/2026, recursos v3303)
+
+- Rules incorpora enlace relativo al PDF oficial facilitado por Julián, guardado sin modificar su contenido como `docs/reglamento-mus.pdf`. Nombre permanente: los próximos PDF de reglamento se copiarán/renombrarán exactamente a esa ruta, sin cambiar el enlace ni el código.
+- Las tarjetas de Rules se mantienen como resumen previo (2025-2026), rotulado explícitamente; el PDF es el reglamento vigente. No se modifican reglas de juego ni lógica de puntuación.
+- El PDF no se incluye en el precache ni se intercepta por el service worker; se descarga con la caché HTTP normal de GitHub Pages. No se promete disponibilidad offline.
+- Parche incremental común para PREPROD (sobre recursos v3301) y PROD raíz (sobre v3302). No incluye config.js, backend, manifest ni datos. Se mantiene la versión API 3.3.0.
+- Pendiente comprobar enlace y apertura del PDF en ambos entornos.
