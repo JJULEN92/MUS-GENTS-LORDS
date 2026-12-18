@@ -162,7 +162,7 @@
         stats.matches.push({
           id: m.id,
           round: m.round,
-          fecha: m.fecha,
+          fecha: formatMatchDate(m.fecha),
           partner,
           rivals: rivals.join(" / "),
           result: playerWon ? "Win" : "Loss",

@@ -40,3 +40,9 @@
 - El PDF no se incluye en el precache ni se intercepta por el service worker; se descarga con la caché HTTP normal de GitHub Pages. No se promete disponibilidad offline.
 - Parche incremental común para PREPROD (sobre recursos v3301) y PROD raíz (sobre v3302). No incluye config.js, backend, manifest ni datos. Se mantiene la versión API 3.3.0.
 - Pendiente comprobar enlace y apertura del PDF en ambos entornos.
+
+## Fechas de las partidas (19/12/2026, recursos v3304)
+
+- Fecha de calendario en formato dd/mm/aaaa en Games, tabla de partidas, formulario de resultado y últimas partidas de los perfiles. Las cadenas ISO (p. ej. 2027-01-22T08:00:00.000Z) muestran solo el día/mes/año de la cadena, sin convertir la zona horaria ni mutar los registros. Las fechas legacy en texto permanecen iguales.
+- En el formulario de resultado la fecha ya estaba bloqueada. El guardado omite la columna fecha (el backend actual preserva las columnas no enviadas) para no convertir ni sobrescribir el valor original de Sheets. Sigue exigiéndose una fecha existente.
+- Parche consolidado con el reglamento vigente, compatible con PREPROD y PROD raíz tras V3.3.0: no modifica config.js, backend, manifest ni Sheets. Pendiente comprobar la presentación en navegador.

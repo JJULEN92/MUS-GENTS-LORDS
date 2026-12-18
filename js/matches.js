@@ -11,7 +11,7 @@
         return `
           <tr class="border-b border-slate-800 hover:bg-slate-800/40 cursor-pointer" onclick='editMatch(${JSON.stringify(m).replaceAll("'", "&apos;")})'>
             <td class="p-2 font-bold">${escapeHtml(m.id)}</td>
-            <td class="p-2 text-center">${escapeHtml(m.fecha)}</td>
+            <td class="p-2 text-center">${escapeHtml(formatMatchDate(m.fecha))}</td>
             <td class="p-2 text-center">${escapeHtml(m.round)}</td>
             <td class="p-2">${renderPlayersFromText(teamA)}</td>
             <td class="p-2">${renderPlayersFromText(teamB)}</td>
@@ -225,7 +225,7 @@
       renderResultButtons();
       setMatchFormResultMode();
       document.getElementById("matchId").value = m.id || "";
-      document.getElementById("matchFecha").value = m.fecha || "";
+      document.getElementById("matchFecha").value = formatMatchDate(m.fecha);
       document.getElementById("matchRound").value = m.round || "";
       ensureSelectOption("teamA1", m.teamA_player1 || m.teamA1 || "");
       ensureSelectOption("teamA2", m.teamA_player2 || m.teamA2 || "");
@@ -276,7 +276,7 @@
         seasonId: targetSeasonId,
         Season: targetSeason?.season || targetSeason?.label || "",
         id: editingId,
-        fecha: document.getElementById("matchFecha").value.trim(),
+        // La fecha está bloqueada en el formulario: omitirla conserva incluso el tipo de celda de Sheets.
         round: document.getElementById("matchRound").value.trim(),
         teamA_player1: teamA1,
         teamA_player2: teamA2,
@@ -308,7 +308,7 @@
         rejectionReason: ""
       };
 
-      if (!payload.id || !payload.fecha || !payload.round) return alert("Faltan ID, fecha o jornada.");
+      if (!payload.id || !existingMatch.fecha || !payload.round) return alert("Faltan ID, fecha o jornada.");
 
       setStatus("Guardando partida...");
       setBusy(true, "Guardando resultado...");

@@ -307,12 +307,12 @@ test('T54 Hall y perfil Gran Pitufo desde history, no duplicado ni invitados',()
   eq(run('granPitufoCount(state.players[8])'),2);eq(run('granPitufoCount(state.players[12])'),0);
   const badge=run('renderPlayerFlags(state.players[8])');
   ok(badge.includes('title="Gran Pitufo ×2"'));
-  eq((badge.match(/assets\/gran-pitufo\.png\?v=3303/g)||[]).length,2);
+  eq((badge.match(/assets\/gran-pitufo\.png\?v=3304/g)||[]).length,2);
   eq(badge.replace(/<[^>]*>/g,'').trim(),'');
   ok(!run('renderPlayerFlags(state.players[0])').includes('gran-pitufo.png'));
   const el=mockDom(['historyGrid']);run('renderHistory()');
   eq((el.historyGrid.innerHTML.match(/>Gran Pitufo</g)||[]).length,2);ok(el.historyGrid.innerHTML.includes('Puto Amo'));ok(!el.historyGrid.innerHTML.includes(GUEST));
-  eq((el.historyGrid.innerHTML.match(/assets\/gran-pitufo\.png\?v=3303/g)||[]).length,2);
+  eq((el.historyGrid.innerHTML.match(/assets\/gran-pitufo\.png\?v=3304/g)||[]).length,2);
   eq(rowFor(jsonEval('calculateStandings(6)'),'I').points,0);
 });
 
@@ -379,10 +379,10 @@ test('T60 caché y sesión PREPROD no comparten claves PROD',async()=>{
   const scope='https://example.github.io/project/PREPROD/',handlers={},deleted=[];
   const pre='mus-gents-lords-'+encodeURIComponent('/project/PREPROD/')+'-v';
   const swCtx=vm.createContext({URL,Promise,self:{registration:{scope},clients:{claim(){}},addEventListener:(name,fn)=>handlers[name]=fn},
-    caches:{keys:async()=>[pre+'329',pre+'330',pre+'3301',pre+'3302',pre+'3303','mus-gents-lords-v329','mus-gents-lords-'+encodeURIComponent('/project/v%203.1/')+'-v330'],delete:async key=>deleted.push(key)}});
+    caches:{keys:async()=>[pre+'329',pre+'330',pre+'3301',pre+'3302',pre+'3303',pre+'3304','mus-gents-lords-v329','mus-gents-lords-'+encodeURIComponent('/project/v%203.1/')+'-v330'],delete:async key=>deleted.push(key)}});
   vm.runInContext(fs.readFileSync(path.join(root,'sw.js'),'utf8'),swCtx);
   let p;handlers.activate({waitUntil:value=>p=value});await p;
-  eq(JSON.stringify(deleted),JSON.stringify([pre+'329',pre+'330',pre+'3301',pre+'3302']));
+  eq(JSON.stringify(deleted),JSON.stringify([pre+'329',pre+'330',pre+'3301',pre+'3302',pre+'3303']));
   let intercepted=false;handlers.fetch({request:{url:'https://example.github.io/project/v%203.1/index.html',method:'GET'},respondWith:()=>intercepted=true});eq(intercepted,false);
   const authSrc=fs.readFileSync(path.join(root,'js','auth.js'),'utf8');
   for(const env of ['PREPROD','PROD']){
@@ -393,7 +393,7 @@ test('T60 caché y sesión PREPROD no comparten claves PROD',async()=>{
 test('T61 versión recursos coherente y guardas de configuración',()=>{
   const html=fs.readFileSync(path.join(root,'index.html'),'utf8');
   const scripts=[...html.matchAll(/src="(js\/[^"]+)\?v=(\d+)"/g)];
-  ok(scripts.length>0&&scripts.every(x=>x[2]==='3303'));
+  ok(scripts.length>0&&scripts.every(x=>x[2]==='3304'));
   const config=fs.readFileSync(path.join(root,'js','config.js'),'utf8');
   ok(/const API_URL = "[^"]*";/.test(config));
   ok(/const APP_ENV = "(PREPROD|PROD)";/.test(config));
@@ -401,7 +401,7 @@ test('T61 versión recursos coherente y guardas de configuración',()=>{
   ok(fs.readFileSync(path.join(root,'backend','Code.gs'),'utf8').includes('backendConfigured()'));
 });
 test('T62 edición y guardado invitado usa temporada de la tarjeta, no principal',async()=>{
-  const p=dualPayload();p.matches=[baseMatch({seasonId:5}),guestMatch({status:'pending',winner:'',vaca1:'',vaca2:'',vaca3:'',createdBy:'',createdAt:''})];apply(p);
+  const p=dualPayload();p.matches=[baseMatch({seasonId:5}),guestMatch({status:'pending',winner:'',vaca1:'',vaca2:'',vaca3:'',createdBy:'',createdAt:'',fecha:'2027-01-22T08:00:00.000Z'})];apply(p);
   setState({currentUser:{name:'I',role:'player'}});
   const el=mockDom(['matchForm','matchId','matchFecha','matchRound','teamA1','teamA2','teamB1','teamB2','vaca1','vaca2','vaca3','matchStatus','matchAvatarFlags','matchFaultFlags','matchPreview','matchValidation','appStatus']);
   ctx.isBusyGuard=()=>false;ctx.setBusy=()=>{};
@@ -409,11 +409,11 @@ test('T62 edición y guardado invitado usa temporada de la tarjeta, no principal
   ctx.api=async(action,payload)=>{calls.push({action,...payload});return {ok:true};};
   try{
     run('editMatch(state.matches[1])');eq(run('state.editingSeasonId'),6);
-    eq(el.teamA2.value,GUEST);eq(el.teamB2.value,GUEST);
+    eq(el.teamA2.value,GUEST);eq(el.teamB2.value,GUEST);eq(el.matchFecha.value,'22/01/2027');
     ok(!el.matchAvatarFlags.innerHTML.includes(GUEST)&&!el.matchFaultFlags.innerHTML.includes(GUEST));
     el.vaca1.value='30';el.vaca2.value='31';el.vaca3.value='';
     await run('saveMatch()');eq(calls.length,1);eq(calls[0].seasonId,6);eq(calls[0].id,'J1-M1');eq(calls[0].winner,'I/'+GUEST);
-    eq(calls[0].teamB_player2,GUEST);eq(calls[0].status,'pending');
+    eq(calls[0].teamB_player2,GUEST);eq(calls[0].status,'pending');ok(!('fecha' in calls[0]));eq(run('state.matches[1].fecha'),'2027-01-22T08:00:00.000Z');
   }finally{ctx.loadData=oldLoad;}
 });
 test('T63 confirmar y rechazar la tarjeta avatar con ID compartido',async()=>{
@@ -444,12 +444,12 @@ test('T65 icono PNG incluido en precache y recursos de frontend coherentes',asyn
     caches:{open:async name=>{cacheName=name;return {addAll:async paths=>{added=Array.from(paths);}};}}});
   vm.runInContext(fs.readFileSync(path.join(root,'sw.js'),'utf8'),swCtx);
   let done;handlers.install({waitUntil:value=>done=value});await done;
-  ok(cacheName.endsWith('-v3303'));
-  ok(added.includes('./assets/gran-pitufo.png?v=3303'));
+  ok(cacheName.endsWith('-v3304'));
+  ok(added.includes('./assets/gran-pitufo.png?v=3304'));
   const png=fs.readFileSync(path.join(root,'assets','gran-pitufo.png'));
   eq(png.subarray(0,8).toString('hex'),'89504e470d0a1a0a');
   const html=fs.readFileSync(path.join(root,'index.html'),'utf8');
-  for(const [,script] of html.matchAll(/src="(js\/[^"]+\?v=3303)"/g))ok(added.includes('./'+script));
+  for(const [,script] of html.matchAll(/src="(js\/[^"]+\?v=3304)"/g))ok(added.includes('./'+script));
 });
 test('T66 SW raiz PROD no intercepta PREPROD ni otras versiones',async()=>{
   const handlers={},deleted=[];
@@ -458,14 +458,14 @@ test('T66 SW raiz PROD no intercepta PREPROD ni otras versiones',async()=>{
   const pre='mus-gents-lords-'+encodeURIComponent('/project/PREPROD/')+'-v3301';
   const alt='mus-gents-lords-'+encodeURIComponent('/project/v%203.1/')+'-v3301';
   const c=vm.createContext({URL,Promise,fetch:async()=>({ok:true}),self:{registration:{scope},clients:{claim(){}},addEventListener:(name,fn)=>handlers[name]=fn},
-    caches:{keys:async()=>[prod+'3301',prod+'3302',prod+'3303',pre,alt],delete:async key=>deleted.push(key)}});
+    caches:{keys:async()=>[prod+'3301',prod+'3302',prod+'3303',prod+'3304',pre,alt],delete:async key=>deleted.push(key)}});
   vm.runInContext(fs.readFileSync(path.join(root,'sw.js'),'utf8'),c);
   let done;handlers.activate({waitUntil:value=>done=value});await done;
-  eq(JSON.stringify(deleted),JSON.stringify([prod+'3301',prod+'3302']));
+  eq(JSON.stringify(deleted),JSON.stringify([prod+'3301',prod+'3302',prod+'3303']));
   for(const entry of ['PREPROD/','PREPROD/index.html','PREPROD/js/config.js','v%203.1/index.html','v%203.1/assets/logo.png','V%2020%20estable%20sin%20modular/index.html']){
     let intercepted=false;handlers.fetch({request:{url:scope+entry,method:'GET',mode:'navigate'},respondWith:()=>intercepted=true});eq(intercepted,false,entry);
   }
-  for(const entry of ['', '?v=300','index.html?v=3303','js/config.js?v=3303','assets/gran-pitufo.png?v=3303','players/player.jpg']){
+  for(const entry of ['', '?v=300','index.html?v=3304','js/config.js?v=3304','assets/gran-pitufo.png?v=3304','players/player.jpg']){
     let intercepted=false;handlers.fetch({request:{url:scope+entry,method:'GET'},respondWith:()=>{intercepted=true;}});eq(intercepted,true,entry);
   }
 });
@@ -493,6 +493,22 @@ test('T69 Reglamento permanece fuera del precache y se solicita normalmente en c
     let intercepted=false;handlers.fetch({request:{url:scope+'docs/reglamento-mus.pdf',method:'GET',mode:'navigate'},respondWith:()=>intercepted=true});
     eq(intercepted,false);
   }
+});
+test('T70 formato de calendario ISO sin hora ni cambios de zona',()=>{
+  eq(run('formatMatchDate("2027-01-22T08:00:00.000Z")'),'22/01/2027');
+  eq(run('formatMatchDate("2027-01-22")'),'22/01/2027');
+  eq(run('formatMatchDate("2027-01-22T23:59:59.000Z")'),'22/01/2027');
+  eq(run('formatMatchDate("2027-01-22 08:00:00")'),'22/01/2027');
+  eq(run('formatMatchDate("22/01/2027")'),'22/01/2027');
+  eq(run('formatMatchDate(null)'),'');eq(run('formatMatchDate("Pendiente")'),'Pendiente');
+});
+test('T71 tarjetas y tabla muestran la fecha legible sin mutar el modelo',()=>{
+  const p=dualPayload();p.matches=[baseMatch({seasonId:5,fecha:'2027-01-22T08:00:00.000Z'})];apply(p);
+  const el=mockDom(['roundFilter','roundSummaryCards','roundDashboard','matchesBody']);
+  run('renderRoundDashboard();renderMatches()');
+  ok(el.roundDashboard.innerHTML.includes('J1-M1 · 22/01/2027'));
+  ok(el.matchesBody.innerHTML.includes('>22/01/2027</td>'));
+  eq(run('state.matches[0].fecha'),'2027-01-22T08:00:00.000Z');
 });
 (async()=>{
   let pass=0,fail=0;

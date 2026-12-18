@@ -14,7 +14,7 @@
     }
 
     function renderGranPitufoIcon(size = 32) {
-      return `<img src="assets/gran-pitufo.png?v=3303" width="${size}" height="${size}" class="inline-block object-contain align-middle" alt="Gran Pitufo" />`;
+      return `<img src="assets/gran-pitufo.png?v=3304" width="${size}" height="${size}" class="inline-block object-contain align-middle" alt="Gran Pitufo" />`;
     }
 
     function playerAvatarByName(name) {

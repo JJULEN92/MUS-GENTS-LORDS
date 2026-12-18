@@ -38,6 +38,14 @@
       return n;
     }
 
+    // Las fechas de partida son días de calendario, no horas. No interpretar
+    // la zona horaria del dispositivo ni modificar el valor recibido de Sheets.
+    function formatMatchDate(value) {
+      const raw = String(value ?? "").trim();
+      const iso = raw.match(/^(\d{4})-(\d{2})-(\d{2})(?:[T ]\d{2}:\d{2}.*)?$/);
+      return iso ? `${iso[3]}/${iso[2]}/${iso[1]}` : raw;
+    }
+
     function matchSeasonId(match) {
       const raw = match?.seasonId ?? match?.SeasonId ?? match?.SEASONID ?? "";
       const id = Number(raw);

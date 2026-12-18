@@ -72,5 +72,7 @@ PASS T66 SW raiz PROD no intercepta PREPROD ni otras versiones
 PASS T67 manifest conserva la ruta de inicio de cada entorno
 PASS T68 Rules enlaza el PDF con nombre permanente, relativo al entorno
 PASS T69 Reglamento permanece fuera del precache y se solicita normalmente en cada entorno
+PASS T70 formato de calendario ISO sin hora ni cambios de zona
+PASS T71 tarjetas y tabla muestran la fecha legible sin mutar el modelo
 
-RESULT: 74 PASS / 0 FAIL / 74 TOTAL
+RESULT: 76 PASS / 0 FAIL / 76 TOTAL

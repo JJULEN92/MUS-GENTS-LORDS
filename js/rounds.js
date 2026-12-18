@@ -314,7 +314,7 @@
         const cursorClass = editable ? "cursor-pointer hover:border-amber-500/50" : "cursor-default opacity-95";
         return `<div id="${escapeHtml(matchCardId(m))}" ${clickAttr} class="${cursorClass} bg-slate-900 border border-slate-800 rounded-xl p-4 transition-all">
           <div class="flex items-center justify-between gap-2 mb-2">
-            <div class="font-black">${escapeHtml(m.id)} · ${escapeHtml(m.fecha || "")}</div>
+            <div class="font-black">${escapeHtml(m.id)} · ${escapeHtml(formatMatchDate(m.fecha))}</div>
             <span class="text-[10px] px-2 py-1 border rounded-full font-bold ${meta.stateClass}">${meta.stateLabel}</span>
           </div>
           ${isDualSeason() ? `<div class="text-xs text-slate-400 mb-1">${escapeHtml(matchSeason(m) || (matchSeasonId(m) === state.avatarSeasonId ? "Avatares" : "Principal"))}</div>` : ""}
